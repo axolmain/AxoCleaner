@@ -1,15 +1,15 @@
 //
-//  OnglaiUpdater.swift
+//  AxoCleanerUpdater.swift
 //  Pearcleaner
 //
-//  Secure self-updater for Onglai releases.
+//  Secure self-updater for AxoCleaner releases.
 //
 
 import Foundation
 import Sparkle
 import SwiftUI
 
-enum OnglaiUpdateFrequency: String, CaseIterable, Codable, Identifiable {
+enum AxoCleanerUpdateFrequency: String, CaseIterable, Codable, Identifiable {
     case daily
     case weekly
     case monthly
@@ -45,7 +45,7 @@ enum OnglaiUpdateFrequency: String, CaseIterable, Codable, Identifiable {
     }
 }
 
-enum OnglaiUpdateState: Equatable {
+enum AxoCleanerUpdateState: Equatable {
     case idle
     case checking
     case current
@@ -53,7 +53,7 @@ enum OnglaiUpdateState: Equatable {
     case failed(String)
 }
 
-enum OnglaiUpdateChannel: String {
+enum AxoCleanerUpdateChannel: String {
     case stable
     case beta
 
@@ -67,7 +67,7 @@ enum OnglaiUpdateChannel: String {
 
     var sparkleChannels: Set<String> { self == .beta ? ["beta"] : [] }
 
-    func preferredRelease(in releases: [OnglaiRelease]) -> OnglaiRelease? {
+    func preferredRelease(in releases: [AxoCleanerRelease]) -> AxoCleanerRelease? {
         releases.filter { release in
             guard let releaseChannel = release.channel else { return false }
             return releaseChannel == .stable || self == .beta
@@ -90,7 +90,7 @@ enum OnglaiUpdateChannel: String {
     }
 }
 
-struct OnglaiRelease: Codable, Identifiable, Equatable {
+struct AxoCleanerRelease: Codable, Identifiable, Equatable {
     let id: Int
     let tagName: String
     let name: String?
@@ -110,10 +110,10 @@ struct OnglaiRelease: Codable, Identifiable, Equatable {
         tagName.first == "v" || tagName.first == "V" ? String(tagName.dropFirst()) : tagName
     }
 
-    var channel: OnglaiUpdateChannel? {
+    var channel: AxoCleanerUpdateChannel? {
         guard !draft, publishedAt != nil,
               assets.contains(where: { $0.name == "appcast.xml" && $0.state == "uploaded" }),
-              let tagChannel = OnglaiUpdateChannel.tagChannel(tagName),
+              let tagChannel = AxoCleanerUpdateChannel.tagChannel(tagName),
               prerelease == (tagChannel == .beta) else { return nil }
         return tagChannel
     }
@@ -137,8 +137,8 @@ struct OnglaiRelease: Codable, Identifiable, Equatable {
 }
 
 @MainActor
-final class OnglaiSparkleDelegate: NSObject, SPUUpdaterDelegate {
-    var channel: OnglaiUpdateChannel = .stable
+final class AxoCleanerSparkleDelegate: NSObject, SPUUpdaterDelegate {
+    var channel: AxoCleanerUpdateChannel = .stable
     var betaFeed: URL?
 
     func feedURLString(for updater: SPUUpdater) -> String? {
@@ -152,14 +152,14 @@ final class OnglaiSparkleDelegate: NSObject, SPUUpdaterDelegate {
 }
 
 @MainActor
-final class OnglaiUpdater: ObservableObject {
-    static let shared = OnglaiUpdater()
+final class AxoCleanerUpdater: ObservableObject {
+    static let shared = AxoCleanerUpdater()
 
-    @Published private(set) var state: OnglaiUpdateState = .idle
-    @Published private(set) var latestRelease: OnglaiRelease?
+    @Published private(set) var state: AxoCleanerUpdateState = .idle
+    @Published private(set) var latestRelease: AxoCleanerRelease?
     @Published private(set) var lastChecked: Date?
-    @Published private(set) var channel: OnglaiUpdateChannel
-    @Published var frequency: OnglaiUpdateFrequency {
+    @Published private(set) var channel: AxoCleanerUpdateChannel
+    @Published var frequency: AxoCleanerUpdateFrequency {
         didSet {
             defaults.set(frequency.rawValue, forKey: Keys.frequency)
             if didStartSparkle { applyUpdateSchedule() }
@@ -175,8 +175,8 @@ final class OnglaiUpdater: ObservableObject {
     }
 
     private enum Keys {
-        static let frequency = "onglai.updater.frequency"
-        static let channel = "onglai.updater.channel"
+        static let frequency = "axocleaner.updater.frequency"
+        static let channel = "axocleaner.updater.channel"
         static let legacyFrequency = "alinfoundation.updater.updateFrequency"
     }
 
@@ -190,7 +190,7 @@ final class OnglaiUpdater: ObservableObject {
             case .invalidResponse:
                 return "GitHub returned an invalid response."
             case .noPublishedRelease:
-                return "No published Onglai release with an update feed was found."
+                return "No published AxoCleaner release with an update feed was found."
             case .rateLimited:
                 return "GitHub temporarily limited update checks. Please try again later."
             }
@@ -200,26 +200,26 @@ final class OnglaiUpdater: ObservableObject {
     private let defaults: UserDefaults
     private let session: URLSession
     private let sparkleController: SPUStandardUpdaterController
-    private let sparkleDelegate: OnglaiSparkleDelegate
+    private let sparkleDelegate: AxoCleanerSparkleDelegate
     private var lastSuccessfulCheck: Date?
     private var activeCheckID: UUID?
     private var betaCheckTimer: Timer?
     private var didStartSparkle = false
 
-    private var cachedReleaseKey: String { "onglai.updater.cachedRelease.\(channel.rawValue)" }
-    private var lastSuccessfulCheckKey: String { "onglai.updater.lastSuccessfulCheck.\(channel.rawValue)" }
+    private var cachedReleaseKey: String { "axocleaner.updater.cachedRelease.\(channel.rawValue)" }
+    private var lastSuccessfulCheckKey: String { "axocleaner.updater.lastSuccessfulCheck.\(channel.rawValue)" }
 
     private init(defaults: UserDefaults = .standard, session: URLSession = .shared) {
         self.defaults = defaults
         self.session = session
-        let version = OnglaiUpdateChannel.installedVersion(
+        let version = AxoCleanerUpdateChannel.installedVersion(
             marketingVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0",
-            releaseTag: Bundle.main.object(forInfoDictionaryKey: "OnglaiReleaseVersion") as? String
+            releaseTag: Bundle.main.object(forInfoDictionaryKey: "AxoCleanerReleaseVersion") as? String
         )
         self.currentVersion = version
-        self.channel = defaults.string(forKey: Keys.channel).flatMap(OnglaiUpdateChannel.init(rawValue:))
-            ?? OnglaiUpdateChannel.tagChannel(version) ?? .stable
-        let delegate = OnglaiSparkleDelegate()
+        self.channel = defaults.string(forKey: Keys.channel).flatMap(AxoCleanerUpdateChannel.init(rawValue:))
+            ?? AxoCleanerUpdateChannel.tagChannel(version) ?? .stable
+        let delegate = AxoCleanerSparkleDelegate()
         self.sparkleDelegate = delegate
         self.sparkleController = SPUStandardUpdaterController(
             startingUpdater: false,
@@ -228,10 +228,10 @@ final class OnglaiUpdater: ObservableObject {
         )
 
         if let storedFrequency = defaults.string(forKey: Keys.frequency),
-           let frequency = OnglaiUpdateFrequency(rawValue: storedFrequency) {
+           let frequency = AxoCleanerUpdateFrequency(rawValue: storedFrequency) {
             self.frequency = frequency
         } else {
-            self.frequency = OnglaiUpdateFrequency(
+            self.frequency = AxoCleanerUpdateFrequency(
                 legacyValue: defaults.string(forKey: Keys.legacyFrequency)
             )
         }
@@ -239,7 +239,7 @@ final class OnglaiUpdater: ObservableObject {
         restoreCachedRelease()
     }
 
-    func selectChannel(_ channel: OnglaiUpdateChannel) {
+    func selectChannel(_ channel: AxoCleanerUpdateChannel) {
         guard channel != self.channel, !sparkleController.updater.sessionInProgress else { return }
         self.channel = channel
         defaults.set(channel.rawValue, forKey: Keys.channel)
@@ -251,7 +251,7 @@ final class OnglaiUpdater: ObservableObject {
 
     private func restoreCachedRelease() {
         let cachedRelease = defaults.data(forKey: cachedReleaseKey).flatMap {
-            try? JSONDecoder.onglai.decode(OnglaiRelease.self, from: $0)
+            try? JSONDecoder.axocleaner.decode(AxoCleanerRelease.self, from: $0)
         }
         latestRelease = cachedRelease.flatMap { channel.preferredRelease(in: [$0]) }
         let storedCheck = defaults.double(forKey: lastSuccessfulCheckKey)
@@ -277,7 +277,7 @@ final class OnglaiUpdater: ObservableObject {
 
     func checkForUpdates() async {
         // A development host must never install the production app over itself.
-        guard !OnglaiIdentity.isDebug else { return }
+        guard !AxoCleanerIdentity.isDebug else { return }
         startSparkleIfNeeded()
         guard activeCheckID == nil else { return }
         let checkID = UUID()
@@ -294,7 +294,7 @@ final class OnglaiUpdater: ObservableObject {
             var request = URLRequest(url: checkingChannel.releasesURL, timeoutInterval: 15)
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
             request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
-            request.setValue("Onglai/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+            request.setValue("AxoCleaner/\(currentVersion)", forHTTPHeaderField: "User-Agent")
 
             let (data, response) = try await session.data(for: request)
             guard activeCheckID == checkID else { return }
@@ -315,10 +315,10 @@ final class OnglaiUpdater: ObservableObject {
                 throw UpdateError.invalidResponse
             }
 
-            let decoder = JSONDecoder.onglai
+            let decoder = JSONDecoder.axocleaner
             let releases = checkingChannel == .beta
-                ? try decoder.decode([OnglaiRelease].self, from: data)
-                : [try decoder.decode(OnglaiRelease.self, from: data)]
+                ? try decoder.decode([AxoCleanerRelease].self, from: data)
+                : [try decoder.decode(AxoCleanerRelease.self, from: data)]
             guard let release = checkingChannel.preferredRelease(in: releases) else { throw UpdateError.noPublishedRelease }
 
             latestRelease = release
@@ -347,13 +347,13 @@ final class OnglaiUpdater: ObservableObject {
     }
 
     func installLatestRelease() {
-        guard !OnglaiIdentity.isDebug, updateAvailable else { return }
+        guard !AxoCleanerIdentity.isDebug, updateAvailable else { return }
         startSparkleIfNeeded()
         sparkleController.checkForUpdates(nil)
     }
 
     private func startSparkleIfNeeded() {
-        guard !OnglaiIdentity.isDebug, !didStartSparkle else { return }
+        guard !AxoCleanerIdentity.isDebug, !didStartSparkle else { return }
         didStartSparkle = true
         sparkleController.startUpdater()
         applyUpdateSchedule()
@@ -388,7 +388,7 @@ final class OnglaiUpdater: ObservableObject {
 }
 
 private extension JSONDecoder {
-    static var onglai: JSONDecoder {
+    static var axocleaner: JSONDecoder {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return decoder

@@ -603,7 +603,7 @@ func reloadAppsList(
 
 func handleLaunchMode() {
     // When the executable runs outside the app bundle (e.g. via the
-    // /usr/local/bin/ong symlink), Bundle.main has no Info.plist, so
+    // /usr/local/bin/axoclean symlink), Bundle.main has no Info.plist, so
     // UserDefaults.standard resolves to a domain named after the process
     // ("pear.plist") and none of the settings configured in the GUI are
     // visible to the CLI. Add the app domain to the search list, and drop
@@ -611,7 +611,7 @@ func handleLaunchMode() {
     // shadow the real settings.
     if Bundle.main.bundleIdentifier == nil {
         UserDefaults.standard.removePersistentDomain(forName: ProcessInfo.processInfo.processName)
-        UserDefaults.standard.addSuite(named: OnglaiIdentity.bundleIdentifier)
+        UserDefaults.standard.addSuite(named: AxoCleanerIdentity.bundleIdentifier)
     }
 
     var arguments = CommandLine.arguments
@@ -834,7 +834,7 @@ func manageFinderPlugin(install: Bool) {
     let task = Process()
     task.launchPath = "/usr/bin/pluginkit"
 
-    task.arguments = ["-e", "\(install ? "use" : "ignore")", "-i", OnglaiIdentity.finderIdentifier]
+    task.arguments = ["-e", "\(install ? "use" : "ignore")", "-i", AxoCleanerIdentity.finderIdentifier]
 
     task.launch()
     task.waitUntilExit()
@@ -1237,7 +1237,7 @@ func exportDebugInfo(appState: AppState) {
             let dateFormatter = DateFormatter()
             dateFormatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
             let timestamp = dateFormatter.string(from: Date())
-            filename = "OnglaiDiagnostics-\(timestamp).txt"
+            filename = "AxoCleanerDiagnostics-\(timestamp).txt"
         }
 
         let filePath = selectedFolder.appendingPathComponent(filename)
@@ -1402,7 +1402,7 @@ func uninstallPearcleaner(appState: AppState, locations: Locations) {
 
 // --- Load Plist file with SMAppService ---
 func launchctl(load: Bool, completion: @escaping () -> Void = {}) {
-    let service = SMAppService.agent(plistName: OnglaiIdentity.sentinelIdentifier + ".plist")
+    let service = SMAppService.agent(plistName: AxoCleanerIdentity.sentinelIdentifier + ".plist")
 
     if load {
         do {
@@ -1451,7 +1451,7 @@ func createTarArchive(appState: AppState) {
 
     do {
         let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(
-            (OnglaiIdentity.isDebug ? "axocleaner-debug-Bundle-" : "Bundle-") + appState.appInfo.appName)
+            (AxoCleanerIdentity.isDebug ? "axocleaner-debug-Bundle-" : "Bundle-") + appState.appInfo.appName)
 
         // Create a temporary directory to organize the paths
         try FileManager.default.createDirectory(

@@ -18,7 +18,7 @@ enum UserDefaultsTransferError: LocalizedError {
         case let .unsupportedValue(key, type):
             return "The setting \(key) contains an unsupported value of type \(type)."
         case .invalidDocument:
-            return "The selected file is not a valid Onglai settings export."
+            return "The selected file is not a valid AxoCleaner settings export."
         case let .invalidTaggedValue(type):
             return "The settings export contains an invalid \(type) value."
         case .nullValue:
@@ -29,7 +29,7 @@ enum UserDefaultsTransferError: LocalizedError {
 
 enum UserDefaultsTransfer {
     private static let formatVersion = 1
-    private static let typeKey = "__onglaiType"
+    private static let typeKey = "__axocleanerType"
     private static let valueKey = "value"
 
     static func exportData(from defaults: [String: Any]) throws -> Data {

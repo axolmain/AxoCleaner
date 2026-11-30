@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="80%">
+      <stop offset="0" stop-color="#3FD0C9"/>
+      <stop offset="1" stop-color="#1B4B8F"/>
+    </radialGradient>
+    <linearGradient id="head" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFC7D6"/>
+      <stop offset="1" stop-color="#FF9DB8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- full-bleed background -->
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+
+  <!-- gills: three feathery fronds per side -->
+  <defs>
+    <path id="frond" d="M0 -34 Q150 -64 285 -8 Q300 0 285 8 Q150 64 0 34 Z"/>
+  </defs>
+  <g fill="#FF5C86">
+    <use href="#frond" transform="translate(345 450) rotate(222)"/>
+    <use href="#frond" transform="translate(330 530) rotate(188)"/>
+    <use href="#frond" transform="translate(345 610) rotate(154)"/>
+    <use href="#frond" transform="translate(679 450) rotate(318)"/>
+    <use href="#frond" transform="translate(694 530) rotate(352)"/>
+    <use href="#frond" transform="translate(679 610) rotate(26)"/>
+  </g>
+
+  <!-- head -->
+  <ellipse cx="512" cy="560" rx="300" ry="250" fill="url(#head)"/>
+
+  <!-- eyes -->
+  <circle cx="404" cy="520" r="44" fill="#1B2A4A"/>
+  <circle cx="620" cy="520" r="44" fill="#1B2A4A"/>
+  <circle cx="418" cy="504" r="14" fill="#FFFFFF"/>
+  <circle cx="634" cy="504" r="14" fill="#FFFFFF"/>
+
+  <!-- cheeks -->
+  <circle cx="340" cy="620" r="34" fill="#FF7FA1" opacity="0.7"/>
+  <circle cx="684" cy="620" r="34" fill="#FF7FA1" opacity="0.7"/>
+
+  <!-- smile -->
+  <path d="M432 626 Q512 706 592 626" stroke="#1B2A4A" stroke-width="26" stroke-linecap="round" fill="none"/>
+</svg>

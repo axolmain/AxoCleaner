@@ -4,7 +4,7 @@ import XCTest
 
 final class DebugIsolationTests: XCTestCase {
     @MainActor
-    func testHostedTestsRunWithoutOpeningOnglai() {
+    func testHostedTestsRunWithoutOpeningAxoCleaner() {
         XCTAssertEqual(NSApplication.shared.activationPolicy(), .prohibited)
         XCTAssertTrue(NSApplication.shared.windows.isEmpty)
     }
@@ -36,7 +36,7 @@ final class DebugIsolationTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let name = OnglaiIdentity.isDebug ? "ong-debug" : "ong"
+        let name = AxoCleanerIdentity.isDebug ? "axoclean-debug" : "axoclean"
         try FileManager.default.createSymbolicLink(
             at: directory.appendingPathComponent(name),
             withDestinationURL: XCTUnwrap(Bundle.main.executableURL)
@@ -47,13 +47,13 @@ final class DebugIsolationTests: XCTestCase {
     func testRuntimeServicesMatchTheEmbeddedLaunchdDefinitions() throws {
         let contents = Bundle.main.bundleURL.appendingPathComponent("Contents")
         for (identifier, folder) in [
-            (OnglaiIdentity.helperIdentifier, "LaunchDaemons"),
-            (OnglaiIdentity.sentinelIdentifier, "LaunchAgents")
+            (AxoCleanerIdentity.helperIdentifier, "LaunchDaemons"),
+            (AxoCleanerIdentity.sentinelIdentifier, "LaunchAgents")
         ] {
             let url = contents.appendingPathComponent("Library/\(folder)/\(identifier).plist")
             let plist = try XCTUnwrap(try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any])
             XCTAssertEqual(plist["Label"] as? String, identifier)
-            XCTAssertEqual(plist["AssociatedBundleIdentifiers"] as? [String], [OnglaiIdentity.bundleIdentifier])
+            XCTAssertEqual(plist["AssociatedBundleIdentifiers"] as? [String], [AxoCleanerIdentity.bundleIdentifier])
             if folder == "LaunchDaemons" {
                 XCTAssertEqual(plist["MachServices"] as? [String: Bool], [identifier: true])
             }

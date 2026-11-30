@@ -22,7 +22,7 @@ class PasswordRequestHandler {
         DistributedNotificationCenter.default().addObserver(
             self,
             selector: #selector(handlePasswordRequest(_:)),
-            name: NSNotification.Name(OnglaiIdentity.passwordRequest),
+            name: NSNotification.Name(AxoCleanerIdentity.passwordRequest),
             object: nil
         )
     }
@@ -40,7 +40,7 @@ class PasswordRequestHandler {
 
             // Send response back
             DistributedNotificationCenter.default().postNotificationName(
-                NSNotification.Name(OnglaiIdentity.passwordResponse),
+                NSNotification.Name(AxoCleanerIdentity.passwordResponse),
                 object: nil,
                 userInfo: [
                     "requestId": requestId,

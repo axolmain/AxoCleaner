@@ -1,28 +1,28 @@
 #!/bin/bash
-# One-shot Onglai release: bump -> sign -> verify -> commit -> publish a draft
+# One-shot AxoCleaner release: bump -> sign -> verify -> commit -> publish a draft
 # release -> make it public.
 #
 # Free development-signed release (requires users to use Open Anyway):
-#   ONGLAI_RELEASE_MODE=development \
-#   ONGLAI_DEVELOPMENT_TEAM=ABCDE12345 \
+#   AXOCLEANER_RELEASE_MODE=development \
+#   AXOCLEANER_DEVELOPMENT_TEAM=ABCDE12345 \
 #   scripts/release.sh <version> [notes.md]
 #
 # Notarized Developer ID release:
-#   ONGLAI_DEVELOPMENT_TEAM=ABCDE12345 \
-#   ONGLAI_NOTARY_PROFILE=onglai-notary \
+#   AXOCLEANER_DEVELOPMENT_TEAM=ABCDE12345 \
+#   AXOCLEANER_NOTARY_PROFILE=axocleaner-notary \
 #   scripts/release.sh <version> [notes.md]
 #
-# ONGLAI_NOTARY_PROFILE must name credentials previously stored with:
+# AXOCLEANER_NOTARY_PROFILE must name credentials previously stored with:
 #   xcrun notarytool store-credentials <profile-name> ...
 set -euo pipefail
 
 VERSION="${1:?usage: scripts/release.sh <version> [notes.md]}"
 NOTES="${2:-}"
-TEAM_ID="${ONGLAI_DEVELOPMENT_TEAM:-}"
-NOTARY_PROFILE="${ONGLAI_NOTARY_PROFILE:-}"
-APP_GROUP_ID="${ONGLAI_APP_GROUP_IDENTIFIER:-${TEAM_ID}.group.axocleaner}"
-RELEASE_MODE="${ONGLAI_RELEASE_MODE:-developer-id}"
-SPARKLE_ACCOUNT="${ONGLAI_SPARKLE_ACCOUNT:-onglai}"
+TEAM_ID="${AXOCLEANER_DEVELOPMENT_TEAM:-}"
+NOTARY_PROFILE="${AXOCLEANER_NOTARY_PROFILE:-}"
+APP_GROUP_ID="${AXOCLEANER_APP_GROUP_IDENTIFIER:-${TEAM_ID}.group.axocleaner}"
+RELEASE_MODE="${AXOCLEANER_RELEASE_MODE:-developer-id}"
+SPARKLE_ACCOUNT="${AXOCLEANER_SPARKLE_ACCOUNT:-axocleaner}"
 
 if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo "error: version must use major.minor.patch format" >&2
@@ -30,17 +30,17 @@ if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 
 if [ "$RELEASE_MODE" != "developer-id" ] && [ "$RELEASE_MODE" != "development" ]; then
-  echo "error: ONGLAI_RELEASE_MODE must be developer-id or development" >&2
+  echo "error: AXOCLEANER_RELEASE_MODE must be developer-id or development" >&2
   exit 1
 fi
 
 if [ -z "$TEAM_ID" ]; then
-  echo "error: ONGLAI_DEVELOPMENT_TEAM is required" >&2
+  echo "error: AXOCLEANER_DEVELOPMENT_TEAM is required" >&2
   exit 1
 fi
 
 if [ "$RELEASE_MODE" = "developer-id" ] && [ -z "$NOTARY_PROFILE" ]; then
-  echo "error: ONGLAI_NOTARY_PROFILE is required for Developer ID releases" >&2
+  echo "error: AXOCLEANER_NOTARY_PROFILE is required for Developer ID releases" >&2
   exit 1
 fi
 
@@ -62,18 +62,18 @@ fi
 
 CURRENT_BUILD=$(grep -m1 'APP_BUILD = [0-9]' Pearcleaner.xcodeproj/project.pbxproj | grep -o '[0-9]\+')
 BUILD=$((CURRENT_BUILD + 1))
-echo "Preparing Onglai ${VERSION} (build ${BUILD}, ${RELEASE_MODE})"
+echo "Preparing AxoCleaner ${VERSION} (build ${BUILD}, ${RELEASE_MODE})"
 
 /usr/bin/sed -i '' "s/APP_VERSION = [0-9.]*;/APP_VERSION = ${VERSION};/g" Pearcleaner.xcodeproj/project.pbxproj
 /usr/bin/sed -i '' "s/APP_BUILD = [0-9][0-9]*;/APP_BUILD = ${BUILD};/g" Pearcleaner.xcodeproj/project.pbxproj
 
-WORK_DIR=$(mktemp -d /tmp/onglai-release.XXXXXX)
-ARCHIVE="$WORK_DIR/Onglai.xcarchive"
+WORK_DIR=$(mktemp -d /tmp/axocleaner-release.XXXXXX)
+ARCHIVE="$WORK_DIR/AxoCleaner.xcarchive"
 EXPORT_DIR="$WORK_DIR/export"
 EXPORT_OPTIONS="$WORK_DIR/ExportOptions.plist"
 DERIVED_DATA="$WORK_DIR/DerivedData"
 UPDATES_DIR="$WORK_DIR/updates"
-ZIP="$UPDATES_DIR/Onglai-${VERSION}.zip"
+ZIP="$UPDATES_DIR/AxoCleaner-${VERSION}.zip"
 APPCAST="$UPDATES_DIR/appcast.xml"
 COMMITTED=0
 
@@ -113,7 +113,7 @@ EOF
     -archivePath "$ARCHIVE" \
     -derivedDataPath "$DERIVED_DATA" \
     DEVELOPMENT_TEAM="$TEAM_ID" \
-    ONGLAI_APP_GROUP_IDENTIFIER="$APP_GROUP_ID" \
+    AXOCLEANER_APP_GROUP_IDENTIFIER="$APP_GROUP_ID" \
     CODE_SIGN_STYLE=Automatic \
     -allowProvisioningUpdates \
     -quiet \
@@ -139,7 +139,7 @@ else
     -destination "generic/platform=macOS" \
     -derivedDataPath "$DERIVED_DATA" \
     DEVELOPMENT_TEAM="$TEAM_ID" \
-    ONGLAI_APP_GROUP_IDENTIFIER="$APP_GROUP_ID" \
+    AXOCLEANER_APP_GROUP_IDENTIFIER="$APP_GROUP_ID" \
     CODE_SIGN_STYLE=Automatic \
     CODE_SIGN_IDENTITY="Apple Development" \
     PROVISIONING_PROFILE_SPECIFIER= \
@@ -181,7 +181,7 @@ if [ "$RELEASE_MODE" = "developer-id" ]; then
   ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
 fi
 
-SPARKLE_BIN_DIR="${ONGLAI_SPARKLE_BIN_DIR:-$DERIVED_DATA/SourcePackages/artifacts/sparkle/Sparkle/bin}"
+SPARKLE_BIN_DIR="${AXOCLEANER_SPARKLE_BIN_DIR:-$DERIVED_DATA/SourcePackages/artifacts/sparkle/Sparkle/bin}"
 GENERATE_APPCAST="$SPARKLE_BIN_DIR/generate_appcast"
 GENERATE_KEYS="$SPARKLE_BIN_DIR/generate_keys"
 SIGN_UPDATE="$SPARKLE_BIN_DIR/sign_update"
@@ -230,9 +230,9 @@ git -c "core.hooksPath=$HOME/.codex/git-hooks" push origin main
 # Upload everything into a draft first. A failed upload never leaves users with
 # a public tag that has no usable artifact.
 if [ "$RELEASE_MODE" = "development" ]; then
-  RELEASE_TITLE="Onglai ${VERSION} (development-signed)"
+  RELEASE_TITLE="AxoCleaner ${VERSION} (development-signed)"
 else
-  RELEASE_TITLE="Onglai ${VERSION}"
+  RELEASE_TITLE="AxoCleaner ${VERSION}"
 fi
 
 if [ -n "$NOTES" ]; then

@@ -128,7 +128,7 @@ enum OfficialUpdateChecker {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
         request.httpMethod = "GET"
         if case .linear = profile.kind { request.httpMethod = "HEAD" }
-        request.setValue("Onglai-UpdateChecker", forHTTPHeaderField: "User-Agent")
+        request.setValue("AxoCleaner-UpdateChecker", forHTTPHeaderField: "User-Agent")
         request.setValue("application/json, application/xml, text/yaml, */*", forHTTPHeaderField: "Accept")
         return request
     }

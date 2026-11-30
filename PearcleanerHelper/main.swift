@@ -25,7 +25,7 @@ class HelperToolDelegate: NSObject, NSXPCListenerDelegate, HelperToolProtocol {
     override init() {
         do {
             let teamIdentifier = try CodesignCheck.codeSigningTeamIdentifierForSelf()
-            clientCodeSigningRequirement = "anchor apple generic and identifier \"\(OnglaiIdentity.bundleIdentifier)\" and certificate leaf[subject.OU] = \(teamIdentifier)"
+            clientCodeSigningRequirement = "anchor apple generic and identifier \"\(AxoCleanerIdentity.bundleIdentifier)\" and certificate leaf[subject.OU] = \(teamIdentifier)"
         } catch {
             fatalError("Unable to establish the helper client identity: \(error)")
         }
@@ -40,7 +40,7 @@ class HelperToolDelegate: NSObject, NSXPCListenerDelegate, HelperToolProtocol {
             print("❌ Rejected connection from unauthorized client")
             return false
         }
-        // Kernel-enforced per-message requirement: caller must be the Onglai
+        // Kernel-enforced per-message requirement: caller must be the AxoCleaner
         // main app signed by the same team as this helper. Deriving the team
         // from our own signature keeps Debug and Developer ID builds aligned
         // without trusting a source-code constant or a caller-provided value.
@@ -144,7 +144,7 @@ class HelperToolDelegate: NSObject, NSXPCListenerDelegate, HelperToolProtocol {
 
 // Set up and start the XPC listener.
 let delegate = HelperToolDelegate()
-let listener = NSXPCListener(machServiceName: OnglaiIdentity.helperIdentifier)
+let listener = NSXPCListener(machServiceName: AxoCleanerIdentity.helperIdentifier)
 listener.delegate = delegate
 listener.resume()
 RunLoop.main.run()

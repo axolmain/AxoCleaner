@@ -8,7 +8,7 @@
 import Foundation
 
 extension UserDefaults {
-    private static let appGroupIdentifierKey = "OnglaiAppGroupIdentifier"
+    private static let appGroupIdentifierKey = "AxoCleanerAppGroupIdentifier"
 
     // The identifier is generated from the active signing team and embedded in
     // both the app and Finder extension. This keeps local Development and
@@ -17,7 +17,7 @@ extension UserDefaults {
         guard let identifier = Bundle.main.object(forInfoDictionaryKey: appGroupIdentifierKey) as? String,
               !identifier.isEmpty,
               !identifier.contains("$(") else {
-            assertionFailure("Missing expanded Onglai app-group identifier")
+            assertionFailure("Missing expanded AxoCleaner app-group identifier")
             return .standard
         }
 

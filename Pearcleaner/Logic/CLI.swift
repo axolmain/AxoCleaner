@@ -8,8 +8,8 @@ import UniformTypeIdentifiers
 // Main command structure
 struct PearCLI: ParsableCommand {
     static var configuration = CommandConfiguration(
-        commandName: "ong",
-        abstract: "Command-line interface for the Onglai app",
+        commandName: "axoclean",
+        abstract: "Command-line interface for the AxoCleaner app",
         subcommands: [
 //            Run.self,
             List.self,
@@ -190,7 +190,7 @@ struct PearCLI: ParsableCommand {
 
             // If protected files are found, echo message and exit
             if !protectedFiles.isEmpty && !HelperToolManager.shared.isHelperToolInstalled {
-                printOS("Some files require the Onglai privileged helper.\n")
+                printOS("Some files require the AxoCleaner privileged helper.\n")
                 printOS("\nProtected files:\n")
                 for file in protectedFiles {
                     printOS(file.path)
@@ -217,7 +217,7 @@ struct PearCLI: ParsableCommand {
         static var configuration = CommandConfiguration(
             commandName: "remove-orphaned",
             abstract:
-                "Remove ALL orphaned files (To ignore files, add them to the exception list within Onglai settings)"
+                "Remove ALL orphaned files (To ignore files, add them to the exception list within AxoCleaner settings)"
         )
 
         func run() throws {
@@ -243,7 +243,7 @@ struct PearCLI: ParsableCommand {
             // If protected files are found, echo message and exit
             if !protectedFiles.isEmpty && !HelperToolManager.shared.isHelperToolInstalled {
                 printOS("Protected files detected. Please run this command with sudo:\n")
-                printOS("sudo pearcleaner remove-orphaned")
+                printOS("sudo axoclean remove-orphaned")
                 printOS("\nProtected files:\n")
                 for file in protectedFiles {
                     printOS(file.path)
@@ -401,7 +401,7 @@ struct PearCLI: ParsableCommand {
             // Check if Pearcleaner main app is running
             let runningApps = NSWorkspace.shared.runningApplications
             let pearcleanerRunning = runningApps.contains { app in
-                app.bundleIdentifier == OnglaiIdentity.bundleIdentifier &&
+                app.bundleIdentifier == AxoCleanerIdentity.bundleIdentifier &&
                 app.processIdentifier != ProcessInfo.processInfo.processIdentifier
             }
 
@@ -422,7 +422,7 @@ struct PearCLI: ParsableCommand {
 
             let observerQueue = OperationQueue()
             let observer = center.addObserver(
-                forName: NSNotification.Name(OnglaiIdentity.passwordResponse),
+                forName: NSNotification.Name(AxoCleanerIdentity.passwordResponse),
                 object: nil,
                 queue: observerQueue
             ) { notification in
@@ -435,7 +435,7 @@ struct PearCLI: ParsableCommand {
             }
 
             center.postNotificationName(
-                NSNotification.Name(OnglaiIdentity.passwordRequest),
+                NSNotification.Name(AxoCleanerIdentity.passwordRequest),
                 object: nil,
                 userInfo: [
                     "requestId": requestId,

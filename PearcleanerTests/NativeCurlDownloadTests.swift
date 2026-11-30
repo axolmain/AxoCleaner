@@ -100,10 +100,10 @@ final class NativeCurlDownloadTests: XCTestCase {
     }
 
     func testResponseParserUsesLastHeaderBlockAndRejectsMalformedMetadata() throws {
-        let reply = try NativeCurlDownload.parseReply(Data("HTTP/1.1 100 Continue\r\n\r\nHTTP/2 302 Found\r\nLocation: /release?token=public\r\nSet-Cookie: fixture=ignored\r\n\r\nONGLAI_CURL_RESULT:302:0\n".utf8))
+        let reply = try NativeCurlDownload.parseReply(Data("HTTP/1.1 100 Continue\r\n\r\nHTTP/2 302 Found\r\nLocation: /release?token=public\r\nSet-Cookie: fixture=ignored\r\n\r\nAXOCLEANER_CURL_RESULT:302:0\n".utf8))
         XCTAssertEqual(reply.statusCode, 302)
         XCTAssertEqual(reply.headers["location"], ["/release?token=public"])
-        for text in ["HTTP/2 200\r\n\r\n", "HTTP/2 403\r\n\r\nONGLAI_CURL_RESULT:200:0\n", "HTTP/2 302\r\nLocation: /one\r\n /two\r\n\r\nONGLAI_CURL_RESULT:302:0\n"] {
+        for text in ["HTTP/2 200\r\n\r\n", "HTTP/2 403\r\n\r\nAXOCLEANER_CURL_RESULT:200:0\n", "HTTP/2 302\r\nLocation: /one\r\n /two\r\n\r\nAXOCLEANER_CURL_RESULT:302:0\n"] {
             XCTAssertThrowsError(try NativeCurlDownload.parseReply(Data(text.utf8)))
         }
         XCTAssertThrowsError(try NativeCurlDownload.parseReply(Data(repeating: 65, count: 262_145)))

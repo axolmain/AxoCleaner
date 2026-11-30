@@ -9,7 +9,7 @@ import AppKit
 import SwiftUI
 
 struct UpdateSettingsTab: View {
-    @EnvironmentObject private var updater: OnglaiUpdater
+    @EnvironmentObject private var updater: AxoCleanerUpdater
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -52,7 +52,7 @@ struct UpdateSettingsTab: View {
                     .frame(width: 58, height: 58)
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("Onglai")
+                    Text("AxoCleaner")
                         .font(.title2.bold())
                     HStack(spacing: 4) {
                         Text("Current")
@@ -73,8 +73,8 @@ struct UpdateSettingsTab: View {
                 Text("Update Channel")
                 Spacer()
                 Picker("Update Channel", selection: Binding(get: { updater.channel }, set: updater.selectChannel)) {
-                    Text("Stable").tag(OnglaiUpdateChannel.stable)
-                    Text("Beta").tag(OnglaiUpdateChannel.beta)
+                    Text("Stable").tag(AxoCleanerUpdateChannel.stable)
+                    Text("Beta").tag(AxoCleanerUpdateChannel.beta)
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
@@ -190,7 +190,7 @@ struct UpdateSettingsTab: View {
                     Text(verbatim: "v\(updater.latestVersion ?? "")")
                 }
                     .font(.headline)
-                Text("A new version of Onglai is available for download.")
+                Text("A new version of AxoCleaner is available for download.")
                     .foregroundStyle(ThemeColors.shared(for: colorScheme).secondaryText)
             }
 
@@ -265,7 +265,7 @@ struct UpdateSettingsTab: View {
             Spacer()
 
             Picker("", selection: $updater.frequency) {
-                ForEach(OnglaiUpdateFrequency.allCases) { frequency in
+                ForEach(AxoCleanerUpdateFrequency.allCases) { frequency in
                     Text(LocalizedStringKey(frequency.title)).tag(frequency)
                 }
             }
@@ -275,7 +275,7 @@ struct UpdateSettingsTab: View {
         .padding(4)
     }
 
-    private func releaseNotes(for release: OnglaiRelease) -> AttributedString {
+    private func releaseNotes(for release: AxoCleanerRelease) -> AttributedString {
         guard let body = release.body, !body.isEmpty else {
             return AttributedString(String(localized: "No release notes were found"))
         }

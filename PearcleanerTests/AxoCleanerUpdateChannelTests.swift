@@ -3,14 +3,14 @@ import Sparkle
 import XCTest
 @testable import Pearcleaner
 
-final class OnglaiUpdateChannelTests: XCTestCase {
+final class AxoCleanerUpdateChannelTests: XCTestCase {
     func testStableIgnoresBetaReleases() throws {
         let releases = try [release("5.6.3-beta.2", prerelease: true), release("5.6.2")]
 
-        XCTAssertEqual(OnglaiUpdateChannel.stable.preferredRelease(in: releases)?.tagName, "5.6.2")
-        XCTAssertEqual(OnglaiUpdateChannel.stable.sparkleChannels, [])
-        XCTAssertEqual(OnglaiUpdateChannel.stable.releasesURL.path, "/repos/axolmain/AxoCleaner/releases/latest")
-        XCTAssertEqual(OnglaiUpdateChannel.beta.releasesURL.path, "/repos/axolmain/AxoCleaner/releases")
+        XCTAssertEqual(AxoCleanerUpdateChannel.stable.preferredRelease(in: releases)?.tagName, "5.6.2")
+        XCTAssertEqual(AxoCleanerUpdateChannel.stable.sparkleChannels, [])
+        XCTAssertEqual(AxoCleanerUpdateChannel.stable.releasesURL.path, "/repos/axolmain/AxoCleaner/releases/latest")
+        XCTAssertEqual(AxoCleanerUpdateChannel.beta.releasesURL.path, "/repos/axolmain/AxoCleaner/releases")
     }
 
     func testBetaChoosesHighestVersionAndCanReturnToStable() throws {
@@ -19,15 +19,15 @@ final class OnglaiUpdateChannelTests: XCTestCase {
             release("5.6.3-beta.2", prerelease: true),
             release("5.6.2")
         ]
-        let beta = OnglaiUpdateChannel.beta.preferredRelease(in: releases)
+        let beta = AxoCleanerUpdateChannel.beta.preferredRelease(in: releases)
 
         XCTAssertEqual(beta?.tagName, "5.6.3-beta.10")
         XCTAssertEqual(beta?.appcastURL?.absoluteString,
                        "https://github.com/axolmain/AxoCleaner/releases/download/5.6.3-beta.10/appcast.xml")
-        XCTAssertEqual(OnglaiUpdateChannel.beta.sparkleChannels, ["beta"])
+        XCTAssertEqual(AxoCleanerUpdateChannel.beta.sparkleChannels, ["beta"])
 
         let promoted = try release("5.6.3")
-        XCTAssertEqual(OnglaiUpdateChannel.beta.preferredRelease(in: releases + [promoted])?.tagName, "5.6.3")
+        XCTAssertEqual(AxoCleanerUpdateChannel.beta.preferredRelease(in: releases + [promoted])?.tagName, "5.6.3")
     }
 
     func testBetaRejectsDraftsWrongChannelsAndMissingAppcasts() throws {
@@ -40,21 +40,21 @@ final class OnglaiUpdateChannelTests: XCTestCase {
             release("6.0.0-beta.5/../../other", prerelease: true),
             release("5.6.3-beta.2", prerelease: true)
         ]
-        XCTAssertEqual(OnglaiUpdateChannel.beta.preferredRelease(in: releases)?.tagName, "5.6.3-beta.2")
+        XCTAssertEqual(AxoCleanerUpdateChannel.beta.preferredRelease(in: releases)?.tagName, "5.6.3-beta.2")
     }
 
     func testInstalledBetaKeepsItsReleaseTagAndComparesWithinTheSameMarketingVersion() {
-        let installed = OnglaiUpdateChannel.installedVersion(marketingVersion: "5.6.3", releaseTag: "5.6.3-beta.2")
+        let installed = AxoCleanerUpdateChannel.installedVersion(marketingVersion: "5.6.3", releaseTag: "5.6.3-beta.2")
         XCTAssertEqual(installed, "5.6.3-beta.2")
         XCTAssertEqual(UpdateVersionComparator.compare(installed: installed, available: "5.6.3-beta.3"), .orderedAscending)
         XCTAssertEqual(UpdateVersionComparator.compare(installed: installed, available: "5.6.3-beta.1"), .orderedDescending)
-        XCTAssertEqual(OnglaiUpdateChannel.installedVersion(marketingVersion: "5.6.3", releaseTag: "5.6.2-beta.1"), "5.6.3")
-        XCTAssertEqual(OnglaiUpdateChannel.installedVersion(marketingVersion: "5.6.3", releaseTag: nil), "5.6.3")
+        XCTAssertEqual(AxoCleanerUpdateChannel.installedVersion(marketingVersion: "5.6.3", releaseTag: "5.6.2-beta.1"), "5.6.3")
+        XCTAssertEqual(AxoCleanerUpdateChannel.installedVersion(marketingVersion: "5.6.3", releaseTag: nil), "5.6.3")
     }
 
     @MainActor
     func testSparkleUsesTheSelectedBetaFeedAndRestoresTheStableFeed() throws {
-        let delegate = OnglaiSparkleDelegate()
+        let delegate = AxoCleanerSparkleDelegate()
         let controller = SPUStandardUpdaterController(
             startingUpdater: false, updaterDelegate: delegate, userDriverDelegate: nil
         )
@@ -74,7 +74,7 @@ final class OnglaiUpdateChannelTests: XCTestCase {
 
     private func release(
         _ tag: String, prerelease: Bool = false, draft: Bool = false, appcastState: String? = "uploaded"
-    ) throws -> OnglaiRelease {
+    ) throws -> AxoCleanerRelease {
         let raw: [String: Any] = [
             "id": 1,
             "tag_name": tag,
@@ -88,6 +88,6 @@ final class OnglaiUpdateChannelTests: XCTestCase {
         ]
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return try decoder.decode(OnglaiRelease.self, from: JSONSerialization.data(withJSONObject: raw))
+        return try decoder.decode(AxoCleanerRelease.self, from: JSONSerialization.data(withJSONObject: raw))
     }
 }

@@ -64,7 +64,7 @@ class DeeplinkManager {
             appState.externalMode = true
         }
 
-        guard let scheme = url.scheme, scheme == OnglaiIdentity.urlScheme else {
+        guard let scheme = url.scheme, scheme == AxoCleanerIdentity.urlScheme else {
             guard !url.path.isEmpty else {
                 printOS("DLM: URL path is empty.")
                 return
@@ -107,7 +107,7 @@ class DeeplinkManager {
         // Process the next URL in the queue
         if nextURL.pathExtension == "app" {
             handleDroppedApps(url: nextURL, appState: appState, locations: locations)
-        } else if nextURL.scheme == OnglaiIdentity.urlScheme {
+        } else if nextURL.scheme == AxoCleanerIdentity.urlScheme {
             handleDeepLinkedApps(url: nextURL, appState: appState, locations: locations)
         }
 
@@ -192,7 +192,7 @@ class DeeplinkManager {
                 printOS("DLM: No valid query items for 'path' or 'name' found in the URL.")
             }
         } else {
-            printOS("DLM: URL does not match the expected scheme \(OnglaiIdentity.urlScheme)://")
+            printOS("DLM: URL does not match the expected scheme \(AxoCleanerIdentity.urlScheme)://")
         }
     }
 
@@ -253,7 +253,7 @@ class DeeplinkManager {
         case DeepLinkActions.checkUpdates:
             openAppSettingsWindow(tab: .update, updater: updater)
             Task {
-                await OnglaiUpdater.shared.checkForUpdates()
+                await AxoCleanerUpdater.shared.checkForUpdates()
             }
             break
         case DeepLinkActions.appsPaths:

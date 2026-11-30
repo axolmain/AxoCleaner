@@ -17,7 +17,7 @@ enum AppLinks {
     static let releases = URL(string: "https://github.com/axolmain/AxoCleaner/releases")!
     static let issues = URL(string: "https://github.com/axolmain/AxoCleaner/issues")!
     static let newIssue = URL(string: "https://github.com/axolmain/AxoCleaner/issues/new/choose")!
-    static let sponsorship = URL(string: "https://ko-fi.com/ysyadev")!
+    static let onglaiRepository = URL(string: "https://github.com/ysya/Onglai")!
     static let upstreamRepository = URL(string: "https://github.com/alienator88/Pearcleaner")!
     static let upstreamTranslationCredits = URL(string: "https://github.com/alienator88/Pearcleaner/discussions/137")!
 }
@@ -45,7 +45,7 @@ func playTrashSound(undo: Bool = false) {
 
 // Check only the current variant's CLI symlink.
 func checkCLISymlink(in directory: URL = URL(fileURLWithPath: "/usr/local/bin")) -> Bool {
-    let filePath = directory.appendingPathComponent(OnglaiIdentity.cliName).path
+    let filePath = directory.appendingPathComponent(AxoCleanerIdentity.cliName).path
     let fileManager = FileManager.default
 
     guard fileManager.fileExists(atPath: filePath) else { return false }
@@ -60,18 +60,18 @@ func checkCLISymlink(in directory: URL = URL(fileURLWithPath: "/usr/local/bin"))
 
 // Fix legacy pearcleaner symlink if it exists
 func fixLegacySymlink() {
-    guard !OnglaiIdentity.isDebug else { return }
+    guard !AxoCleanerIdentity.isDebug else { return }
 
     let legacyPath = "/usr/local/bin/pearcleaner"
     let fileManager = FileManager.default
     if fileManager.fileExists(atPath: legacyPath) {
         manageSymlink(install: false, symlinkName: "pearcleaner")
-        manageSymlink(install: true, symlinkName: "ong")
+        manageSymlink(install: true, symlinkName: "axoclean")
     }
 }
 
 // Install/uninstall symlink for CLI
-func manageSymlink(install: Bool, symlinkName: String = OnglaiIdentity.cliName) {
+func manageSymlink(install: Bool, symlinkName: String = AxoCleanerIdentity.cliName) {
     @AppStorage("settings.general.cli") var isCLISymlinked = false
 
     guard let appPath = Bundle.main.executablePath else {
@@ -141,7 +141,7 @@ func cleanupPearcleanerTempDirs(in tmpDir: URL = URL(fileURLWithPath: "/tmp")) {
         return
     }
 
-    for item in contents where item.lastPathComponent.hasPrefix(OnglaiIdentity.temporaryDirectoryPrefix) {
+    for item in contents where item.lastPathComponent.hasPrefix(AxoCleanerIdentity.temporaryDirectoryPrefix) {
         try? FileManager.default.removeItem(at: item)
     }
 }
@@ -446,7 +446,7 @@ func openAppSettingsWindow(tab: CurrentTabView? = nil, updater: Updater) {
         .environmentObject(Locations())
         .environmentObject(FolderSettingsManager.shared)
         .environmentObject(updater)
-        .environmentObject(OnglaiUpdater.shared)
+        .environmentObject(AxoCleanerUpdater.shared)
         .environmentObject(PermissionManager.shared)
         .frame(width: 800, height: 710)
         .navigationTitle("")
@@ -775,11 +775,11 @@ extension String {
 }
 
 func sendStartNotificationFW() {
-    DistributedNotificationCenter.default().postNotificationName(Notification.Name(OnglaiIdentity.watcherStart), object: nil, userInfo: nil, deliverImmediately: true)
+    DistributedNotificationCenter.default().postNotificationName(Notification.Name(AxoCleanerIdentity.watcherStart), object: nil, userInfo: nil, deliverImmediately: true)
 }
 
 func sendStopNotificationFW() {
-    DistributedNotificationCenter.default().postNotificationName(Notification.Name(OnglaiIdentity.watcherStop), object: nil, userInfo: nil, deliverImmediately: true)
+    DistributedNotificationCenter.default().postNotificationName(Notification.Name(AxoCleanerIdentity.watcherStop), object: nil, userInfo: nil, deliverImmediately: true)
 }
 
 func formatRelativeTime(_ date: Date) -> String {
@@ -818,7 +818,7 @@ func getSystemDebugString() -> String {
     let uptime = processInfo.systemUptime
     let uptimeFormatted = formatTimeInterval(uptime)
 
-    // Onglai memory usage
+    // AxoCleaner memory usage
     var taskInfo = mach_task_basic_info()
     var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info>.size)/4
     let result = withUnsafeMutablePointer(to: &taskInfo) {
@@ -834,9 +834,9 @@ func getSystemDebugString() -> String {
     return """
 
     ====================================
-    System & Onglai Debug Info
+    System & AxoCleaner Debug Info
     ====================================
-    Onglai Version: \(pcVersion) (Build \(pcBuild))
+    AxoCleaner Version: \(pcVersion) (Build \(pcBuild))
     Bundle ID: \(pcBundleID)
     Running Architecture: \(archRunning)
     Memory Usage: \(memoryUsage)

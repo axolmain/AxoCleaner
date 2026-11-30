@@ -34,10 +34,13 @@ struct AboutSettingsTab: View {
                 .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
 
                 VStack(spacing: 4) {
-                    Text("Onglai is maintained with ❤️ by ysya")
+                    Text("AxoCleaner is maintained with ❤️ by axolmain")
                         .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
                         .font(.footnote)
                     Text("Based on Pearcleaner by Alin Lupascu")
+                        .foregroundStyle(ThemeColors.shared(for: colorScheme).secondaryText)
+                        .font(.footnote)
+                    Text("Via Onglai by ysya")
                         .foregroundStyle(ThemeColors.shared(for: colorScheme).secondaryText)
                         .font(.footnote)
                     Text("Apache 2.0 with Commons Clause")
@@ -51,7 +54,7 @@ struct AboutSettingsTab: View {
 
             VStack(spacing: 20) {
                 // Maintained fork
-                PearGroupBox(header: { Text("Onglai Project").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title) }, content: {
+                PearGroupBox(header: { Text("AxoCleaner Project").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title) }, content: {
                     HStack{
                         Image(systemName: "shippingbox")
                             .resizable()
@@ -61,7 +64,7 @@ struct AboutSettingsTab: View {
                             .padding(.trailing)
 
                         VStack(alignment: .leading){
-                            Text("Maintained by ysya")
+                            Text("Maintained by axolmain")
                                 .font(.title3)
                                 .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
                         }
@@ -70,37 +73,6 @@ struct AboutSettingsTab: View {
                             NSWorkspace.shared.open(AppLinks.repository)
                         } label: {
                             Text("View")
-                        }
-                        .controlSize(.small)
-                        .buttonStyle(.plain)
-                        .foregroundStyle(ThemeColors.shared(for: colorScheme).accent)
-                        .padding(.vertical, 8)
-                        .padding(.horizontal, 14)
-                        .controlGroup(Capsule(style: .continuous), level: .primary)
-                    }
-
-                })
-
-                // Sponsorship
-                PearGroupBox(header: { Text("Support Onglai").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title) }, content: {
-                    HStack{
-                        Image(systemName: "heart")
-                            .resizable()
-                            .scaledToFit()
-                            .foregroundStyle(.pink)
-                            .frame(width: 20, height: 20)
-                            .padding(.trailing)
-
-                        VStack(alignment: .leading){
-                            Text("Support ongoing development on Ko-fi")
-                                .font(.title3)
-                                .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
-                        }
-                        Spacer()
-                        Button {
-                            NSWorkspace.shared.open(AppLinks.sponsorship)
-                        } label: {
-                            Text("Ko-fi")
                         }
                         .controlSize(.small)
                         .buttonStyle(.plain)
@@ -130,6 +102,37 @@ struct AboutSettingsTab: View {
                         Spacer()
                         Button {
                             NSWorkspace.shared.open(AppLinks.upstreamRepository)
+                        } label: {
+                            Text("View")
+                        }
+                        .controlSize(.small)
+                        .buttonStyle(.plain)
+                        .foregroundStyle(ThemeColors.shared(for: colorScheme).accent)
+                        .padding(.vertical, 8)
+                        .padding(.horizontal, 14)
+                        .controlGroup(Capsule(style: .continuous), level: .primary)
+                    }
+
+                })
+
+                // Intermediate fork attribution
+                PearGroupBox(header: { Text("Upstream Fork").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title) }, content: {
+                    HStack{
+                        Image(systemName: "arrow.triangle.branch")
+                            .resizable()
+                            .scaledToFit()
+                            .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
+                            .frame(width: 20, height: 20)
+                            .padding(.trailing)
+
+                        VStack(alignment: .leading){
+                            Text("Onglai by ysya")
+                                .font(.title3)
+                                .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
+                        }
+                        Spacer()
+                        Button {
+                            NSWorkspace.shared.open(AppLinks.onglaiRepository)
                         } label: {
                             Text("View")
                         }
@@ -256,7 +259,7 @@ struct AboutSettingsTab: View {
         let savePanel = NSSavePanel()
         savePanel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
         savePanel.allowedContentTypes = [.json]
-        savePanel.nameFieldStringValue = "OnglaiSettings.json"
+        savePanel.nameFieldStringValue = "AxoCleanerSettings.json"
         savePanel.begin { response in
             guard response == .OK, let url = savePanel.url else { return }
             do {

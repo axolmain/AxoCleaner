@@ -86,7 +86,7 @@ enum NativeCurlDownload {
     static func parseReply(_ data: Data) throws -> Reply {
         guard data.count <= maximumHeaderBytes, let text = String(data: data, encoding: .isoLatin1) else { throw invalidResponse() }
         let lines = text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
-        guard let markerIndex = lines.lastIndex(where: { $0.hasPrefix("ONGLAI_CURL_RESULT:") }) else { throw invalidResponse() }
+        guard let markerIndex = lines.lastIndex(where: { $0.hasPrefix("AXOCLEANER_CURL_RESULT:") }) else { throw invalidResponse() }
         let marker = lines[markerIndex]
         let values = marker.split(separator: ":", omittingEmptySubsequences: false)
         guard values.count == 3, let status = Int(values[1]), let code = Int(values[2]),
@@ -134,7 +134,7 @@ enum NativeCurlDownload {
                          "--connect-timeout", String(min(30, timeout)), "--max-time", String(timeout),
                          "--max-filesize", String(limit), "--max-redirs", "0", "--header", "Accept: application/octet-stream",
                          "--dump-header", "/dev/stderr", "--output", "-", "--write-out",
-                         "%{stderr}\nONGLAI_CURL_RESULT:%{http_code}:%{exitcode}\n", "--url", url.absoluteString]
+                         "%{stderr}\nAXOCLEANER_CURL_RESULT:%{http_code}:%{exitcode}\n", "--url", url.absoluteString]
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
         // macOS sh uses 1024-byte units; a shell using POSIX 512-byte units applies a stricter bound.

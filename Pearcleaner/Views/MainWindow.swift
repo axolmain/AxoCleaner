@@ -20,7 +20,7 @@ struct MainWindow: View {
     @EnvironmentObject var locations: Locations
     @EnvironmentObject var fsm: FolderSettingsManager
     @EnvironmentObject var updater: Updater
-    @EnvironmentObject var selfUpdater: OnglaiUpdater
+    @EnvironmentObject var selfUpdater: AxoCleanerUpdater
     @EnvironmentObject var permissionManager: PermissionManagerLocal
     @Environment(\.colorScheme) var colorScheme
     @AppStorage("settings.general.glass") private var glass: Bool = false

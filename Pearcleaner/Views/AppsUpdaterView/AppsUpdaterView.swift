@@ -79,7 +79,7 @@ struct AppsUpdaterView: View {
 
     private var sidebarCategories: [(String, (UpdaterListItem) -> Bool, Bool, Bool)] {
         var cats: [(String, (UpdaterListItem) -> Bool, Bool, Bool)] = [
-            (String(localized: "Install in Onglai"), { $0.section == .available }, true, [UpdateSource.homebrew, .sparkle, .official, .electron, .catalog].contains { updateManager.scanningSources.contains($0) }),
+            (String(localized: "Install in AxoCleaner"), { $0.section == .available }, true, [UpdateSource.homebrew, .sparkle, .official, .electron, .catalog].contains { updateManager.scanningSources.contains($0) }),
             (String(localized: "Manual Update"), { $0.section == .external }, true, [UpdateSource.appStore, .electron, .official, .catalog].contains { updateManager.scanningSources.contains($0) }),
             (String(localized: "Error"), { $0.section == .attention }, true, false),
             (String(localized: "Check in App"), { $0.section == .unverified }, true, false)
@@ -335,7 +335,7 @@ private struct UpdaterOverviewView: View {
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 12)], spacing: 12) {
                     UpdaterSummaryCard(
-                        title: "Install in Onglai",
+                        title: "Install in AxoCleaner",
                         count: directUpdateCount,
                         systemImage: "arrow.down.circle.fill",
                         tint: .blue

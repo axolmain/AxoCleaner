@@ -1,120 +1,120 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Onglai Uninstall" : {
+    "AxoCleaner Uninstall" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit Onglai deinstallieren"
+            "value" : "Mit AxoCleaner deinstallieren"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desinstalar con Onglai"
+            "value" : "Desinstalar con AxoCleaner"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Désinstaller avec Onglai"
+            "value" : "Désinstaller avec AxoCleaner"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copot pemasangan dengan Onglai"
+            "value" : "Copot pemasangan dengan AxoCleaner"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disinstalla con Onglai"
+            "value" : "Disinstalla con AxoCleaner"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Onglaiでアンインストール"
+            "value" : "AxoCleanerでアンインストール"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Onglai로 제거"
+            "value" : "AxoCleaner로 제거"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odinstaluj za pomocą Onglai"
+            "value" : "Odinstaluj za pomocą AxoCleaner"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desinstalar com o Onglai"
+            "value" : "Desinstalar com o AxoCleaner"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desinstalar com o Onglai"
+            "value" : "Desinstalar com o AxoCleaner"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удалить с помощью Onglai"
+            "value" : "Удалить с помощью AxoCleaner"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odinštalovať pomocou Onglai"
+            "value" : "Odinštalovať pomocou AxoCleaner"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odstrani z aplikacijo Onglai"
+            "value" : "Odstrani z aplikacijo AxoCleaner"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Onglai ile kaldır"
+            "value" : "AxoCleaner ile kaldır"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Видалити за допомогою Onglai"
+            "value" : "Видалити за допомогою AxoCleaner"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gỡ cài đặt bằng Onglai"
+            "value" : "Gỡ cài đặt bằng AxoCleaner"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用 Onglai 卸载"
+            "value" : "使用 AxoCleaner 卸载"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用 Onglai 解除安裝"
+            "value" : "使用 AxoCleaner 解除安裝"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用 Onglai 解除安裝"
+            "value" : "使用 AxoCleaner 解除安裝"
           }
         }
       }

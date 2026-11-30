@@ -61,7 +61,7 @@ final class UpdaterRuleStore: @unchecked Sendable {
         defer { locked { inFlight = nil } }
         var request = URLRequest(url: Self.sourceURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("Onglai-UpdateChecker", forHTTPHeaderField: "User-Agent")
+        request.setValue("AxoCleaner-UpdateChecker", forHTTPHeaderField: "User-Agent")
         do {
             let (data, response) = try await loader(request, UpdaterRuleSet.maximumBytes)
             guard response.statusCode == 200, response.url == Self.sourceURL,

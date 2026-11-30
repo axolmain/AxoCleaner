@@ -58,9 +58,9 @@
 		C7F539382AF60865007DF1B2 /* Utilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7F539372AF60865007DF1B2 /* Utilities.swift */; };
 		C7F8436B2CBF066F00E3E30A /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C7F8436A2CBF066F00E3E30A /* Localizable.xcstrings */; };
 		C7FBD9DF2DAD66D500151934 /* AlinFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = C7C90DDD2DA8221B0056769A /* AlinFoundation */; };
-		01A551000000000000000002 /* OnglaiIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01A551000000000000000001 /* OnglaiIdentity.swift */; };
-		01A551000000000000000003 /* OnglaiIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01A551000000000000000001 /* OnglaiIdentity.swift */; };
-		01A551000000000000000004 /* OnglaiIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01A551000000000000000001 /* OnglaiIdentity.swift */; };
+		01A551000000000000000002 /* AxoCleanerIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01A551000000000000000001 /* AxoCleanerIdentity.swift */; };
+		01A551000000000000000003 /* AxoCleanerIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01A551000000000000000001 /* AxoCleanerIdentity.swift */; };
+		01A551000000000000000004 /* AxoCleanerIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01A551000000000000000001 /* AxoCleanerIdentity.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -178,7 +178,7 @@
 		C7DD49ED2BAB7F6000CCBA16 /* ReversePathsFetch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReversePathsFetch.swift; sourceTree = "<group>"; };
 		C7F539372AF60865007DF1B2 /* Utilities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utilities.swift; sourceTree = "<group>"; };
 		C7F8436A2CBF066F00E3E30A /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
-		01A551000000000000000001 /* OnglaiIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/OnglaiIdentity.swift; sourceTree = SOURCE_ROOT; };
+		01A551000000000000000001 /* AxoCleanerIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/AxoCleanerIdentity.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -360,7 +360,7 @@
 		C77B8FF72AF18E2E009CC655 = {
 			isa = PBXGroup;
 			children = (
-				01A551000000000000000001 /* OnglaiIdentity.swift */,
+				01A551000000000000000001 /* AxoCleanerIdentity.swift */,
 				C75E82DD2E8C58380090C3B1 /* Shared */,
 				C77B90022AF18E2E009CC655 /* Pearcleaner */,
 				01A000000000000000000012 /* PearcleanerTests */,
@@ -707,7 +707,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				01A551000000000000000004 /* OnglaiIdentity.swift in Sources */,
+				01A551000000000000000004 /* AxoCleanerIdentity.swift in Sources */,
 				C78733BF2E674510008615F2 /* FileWatcher.swift in Sources */,
 				C72893122AFD51EA00C8C1CD /* main.swift in Sources */,
 			);
@@ -725,7 +725,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				01A551000000000000000002 /* OnglaiIdentity.swift in Sources */,
+				01A551000000000000000002 /* AxoCleanerIdentity.swift in Sources */,
 				01A000000000000000000023 /* AppLoadCoordinator.swift in Sources */,
 				01A000000000000000000021 /* DeletionSafetyPolicy.swift in Sources */,
 				C78FF5E12EC1A3B400FC610A /* PasswordRequestHandler.swift in Sources */,
@@ -764,7 +764,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				01A551000000000000000003 /* OnglaiIdentity.swift in Sources */,
+				01A551000000000000000003 /* AxoCleanerIdentity.swift in Sources */,
 				C78121662BC892A000BE06BD /* FinderOpen.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -997,8 +997,8 @@
 				MARKETING_VERSION = 4.4.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
-				ONGLAI_APP_GROUP_IDENTIFIER = "$(DEVELOPMENT_TEAM).group.axocleaner.debug";
-				ONGLAI_URL_SCHEME = "axocleaner-debug";
+				AXOCLEANER_APP_GROUP_IDENTIFIER = "$(DEVELOPMENT_TEAM).group.axocleaner.debug";
+				AXOCLEANER_URL_SCHEME = "axocleaner-debug";
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -1066,8 +1066,8 @@
 				MARKETING_VERSION = 4.4.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
-				ONGLAI_APP_GROUP_IDENTIFIER = "$(DEVELOPMENT_TEAM).group.axocleaner";
-				ONGLAI_URL_SCHEME = axocleaner;
+				AXOCLEANER_APP_GROUP_IDENTIFIER = "$(DEVELOPMENT_TEAM).group.axocleaner";
+				AXOCLEANER_URL_SCHEME = axocleaner;
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -1108,8 +1108,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "AxoCleaner Debug";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				INFOPLIST_KEY_NSSystemAdministrationUsageDescription = "Onglai requires full disk access to be able to delete files in locations with no permission";
-				INFOPLIST_KEY_NSSystemExtensionUsageDescription = "Onglai requires this permission for the Finder Extension";
+				INFOPLIST_KEY_NSSystemAdministrationUsageDescription = "AxoCleaner requires full disk access to be able to delete files in locations with no permission";
+				INFOPLIST_KEY_NSSystemExtensionUsageDescription = "AxoCleaner requires this permission for the Finder Extension";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -1167,8 +1167,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = AxoCleaner;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				INFOPLIST_KEY_NSSystemAdministrationUsageDescription = "Onglai requires full disk access to be able to delete files in locations with no permission";
-				INFOPLIST_KEY_NSSystemExtensionUsageDescription = "Onglai requires this permission for the Finder Extension";
+				INFOPLIST_KEY_NSSystemAdministrationUsageDescription = "AxoCleaner requires full disk access to be able to delete files in locations with no permission";
+				INFOPLIST_KEY_NSSystemExtensionUsageDescription = "AxoCleaner requires this permission for the Finder Extension";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

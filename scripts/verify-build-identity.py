@@ -18,7 +18,7 @@ def verify(app, configuration):
     contents = app / "Contents"
     info = read_plist(contents / "Info.plist")
     assert info["CFBundleIdentifier"] == identifier, "Unexpected main app identifier"
-    groups = info["OnglaiAppGroupIdentifier"]
+    groups = info["AxoCleanerAppGroupIdentifier"]
     assert groups.endswith(group_suffix) and "$(" not in groups, "Unexpected app group"
     urls = info["CFBundleURLTypes"]
     assert len(urls) == 1 and urls[0]["CFBundleURLSchemes"] == [scheme], "Unexpected URL scheme"
@@ -26,7 +26,7 @@ def verify(app, configuration):
 
     finder = read_plist(contents / "PlugIns/FinderOpen.appex/Contents/Info.plist")
     assert finder["CFBundleIdentifier"] == identifier + ".FinderOpen", "Unexpected Finder identifier"
-    assert finder["OnglaiAppGroupIdentifier"] == groups, "App and Finder groups differ"
+    assert finder["AxoCleanerAppGroupIdentifier"] == groups, "App and Finder groups differ"
 
     for name, directory in (("Helper", "LaunchDaemons"), ("Sentinel", "LaunchAgents")):
         label = identifier + "." + name

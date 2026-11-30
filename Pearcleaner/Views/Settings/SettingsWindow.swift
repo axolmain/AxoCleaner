@@ -99,26 +99,6 @@ struct SettingsView: View {
 //                        .foregroundStyle(.red)
 //                        #endif
 
-                    case .about:
-                        Button(action: {
-                            NSWorkspace.shared.open(AppLinks.sponsorship)
-                        }, label: {
-                            Label {
-                                Text("Support Onglai")
-                                    .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
-                                    .font(.body)
-                                    .bold()
-                            } icon: {
-                                Image(systemName: "heart")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(width: 16, height: 16)
-                                    .foregroundStyle(.pink)
-                            }
-                            .labelStyle(.titleAndIcon)
-                        })
-                        .help("Support Onglai development on Ko-fi")
-
                     default:
                         // No toolbar items for other tabs
                         EmptyView()

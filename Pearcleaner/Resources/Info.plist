@@ -2,10 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>OnglaiAppGroupIdentifier</key>
-	<string>$(ONGLAI_APP_GROUP_IDENTIFIER)</string>
-	<key>OnglaiReleaseVersion</key>
-	<string>$(ONGLAI_RELEASE_VERSION)</string>
+	<key>AxoCleanerAppGroupIdentifier</key>
+	<string>$(AXOCLEANER_APP_GROUP_IDENTIFIER)</string>
+	<key>AxoCleanerReleaseVersion</key>
+	<string>$(AXOCLEANER_RELEASE_VERSION)</string>
 	<key>SUFeedURL</key>
 	<string>https://github.com/axolmain/AxoCleaner/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
@@ -44,7 +44,7 @@
 			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>$(ONGLAI_URL_SCHEME)</string>
+				<string>$(AXOCLEANER_URL_SCHEME)</string>
 			</array>
 		</dict>
 	</array>
@@ -54,7 +54,7 @@
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>Uninstall with Onglai</string>
+				<string>Uninstall with AxoCleaner</string>
 			</dict>
 			<key>NSMessage</key>
 			<string>handleServiceRequest</string>

@@ -103,9 +103,9 @@ class HomebrewAutoUpdateManager: ObservableObject {
     var originalRunUpgrade: Bool = false
     var originalRunCleanup: Bool = false
 
-    private let plistPath = "\(NSHomeDirectory())/Library/LaunchAgents/\(OnglaiIdentity.bundleIdentifier).homebrew-autoupdate.plist"
-    private let label = OnglaiIdentity.bundleIdentifier + ".homebrew-autoupdate"
-    let logPath = OnglaiIdentity.isDebug ? "/tmp/axocleaner-debug-homebrew-autoupdate.log" : "/tmp/homebrew-autoupdate.log"
+    private let plistPath = "\(NSHomeDirectory())/Library/LaunchAgents/\(AxoCleanerIdentity.bundleIdentifier).homebrew-autoupdate.plist"
+    private let label = AxoCleanerIdentity.bundleIdentifier + ".homebrew-autoupdate"
+    let logPath = AxoCleanerIdentity.isDebug ? "/tmp/axocleaner-debug-homebrew-autoupdate.log" : "/tmp/homebrew-autoupdate.log"
 
     private init() {
         loadSchedule()

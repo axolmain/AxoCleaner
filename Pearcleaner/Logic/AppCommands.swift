@@ -49,7 +49,7 @@ struct AppCommands: Commands {
             Button {
                 openAppSettingsWindow(tab: .update, updater: updater)
                 Task {
-                    await OnglaiUpdater.shared.checkForUpdates()
+                    await AxoCleanerUpdater.shared.checkForUpdates()
                 }
             } label: {
                 Label("Check for Updates", systemImage: "tray.and.arrow.down.fill")
@@ -59,7 +59,7 @@ struct AppCommands: Commands {
             Button {
                 showCustomAlert(
                     title: "Warning!",
-                    message: "Onglai and all of its files will be cleanly removed, are you sure?",
+                    message: "AxoCleaner and all of its files will be cleanly removed, are you sure?",
                     okText: "Uninstall",
                     style: .warning,
                     onOk: {
@@ -67,7 +67,7 @@ struct AppCommands: Commands {
                     }
                 )
             } label: {
-                Label("Uninstall Onglai", systemImage: "trash.fill")
+                Label("Uninstall AxoCleaner", systemImage: "trash.fill")
             }
 
         }

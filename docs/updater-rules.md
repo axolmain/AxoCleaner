@@ -1,6 +1,6 @@
 # Updater rules
 
-Onglai keeps verified update-source mappings in [`Pearcleaner/Resources/updater-rules.json`](../Pearcleaner/Resources/updater-rules.json). The app bundles this document and can refresh it from the same file on this repository's `main` branch.
+AxoCleaner keeps verified update-source mappings in [`Pearcleaner/Resources/updater-rules.json`](../Pearcleaner/Resources/updater-rules.json). The app bundles this document and can refresh it from the same file on this repository's `main` branch.
 
 The first release that includes this loader must be installed before remote rules can take effect. After that, adding a source that uses an existing adapter only requires a JSON change with a higher `revision`. A new protocol, parser, channel policy, version format, or schema requires an app update.
 

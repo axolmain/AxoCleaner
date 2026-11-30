@@ -10,7 +10,7 @@ import AppKit
 import AlinFoundation
 
 @main
-enum OnglaiMain {
+enum AxoCleanerMain {
     @MainActor
     static func main() {
         // XCTest injects the test bundle into this executable. Keep its run loop
@@ -34,10 +34,10 @@ struct PearcleanerApp: App {
     //MARK: StateObjects
     @StateObject var locations = Locations()
     @StateObject var fsm = FolderSettingsManager.shared
-    // AlinFoundation remains responsible for announcements only. OnglaiUpdater
+    // AlinFoundation remains responsible for announcements only. AxoCleanerUpdater
     // owns release checks so the legacy in-place installer cannot replace the app.
-    @StateObject private var updater = Updater(owner: "ysya", repo: "Onglai")
-    @StateObject private var selfUpdater = OnglaiUpdater.shared
+    @StateObject private var updater = Updater(owner: "axolmain", repo: "AxoCleaner")
+    @StateObject private var selfUpdater = AxoCleanerUpdater.shared
 
     init() {
         //MARK: GUI or CLI launch mode.
@@ -133,7 +133,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         // Open deep link for each app - DeeplinkManager will queue and process them sequentially
         for appURL in appURLs {
-            if let deepLinkURL = URL(string: "\(OnglaiIdentity.urlScheme)://\(OnglaiIdentity.bundleIdentifier)?path=\(appURL.path.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? appURL.path)") {
+            if let deepLinkURL = URL(string: "\(AxoCleanerIdentity.urlScheme)://\(AxoCleanerIdentity.bundleIdentifier)?path=\(appURL.path.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? appURL.path)") {
                 NSWorkspace.shared.open(deepLinkURL)
             }
         }
