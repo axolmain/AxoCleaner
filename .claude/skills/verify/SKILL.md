@@ -47,7 +47,7 @@ The app's windows (app list, Orphaned Files, Homebrew, Updater, Lipo, Services, 
 
 ## Which kind of test to add
 
-Add the check that would have caught the bug, in the same change as the fix.
+Add the check that would have caught the bug, in the same change as the fix. Read [writing-tests.md](writing-tests.md) first: it covers what makes a test worth keeping and the mistakes to avoid.
 
 - **End-to-end scenario** (`SCENARIOS` in `scripts/verify.py`): for anything reachable from the command line. It runs the real binary, so it is hard to fool. Put what the scenario needs into `make_home()`, assert only on paths inside the sandbox, and add a row to the table above.
 - **Property test** (`forAll` in `PearcleanerTests/PropertyTestSupport.swift`): for pure logic with many possible inputs, such as matching, parsing, normalising and comparing. State something that must hold for every input: applying it twice changes nothing, a round trip returns the original, an ordering is consistent, a value never leaves its valid range. A failure prints the smallest failing input and a seed to replay it.
