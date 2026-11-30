@@ -258,6 +258,8 @@ struct AppCommands: Commands {
                         NotificationCenter.default.post(name: NSNotification.Name("FileSearchViewShouldRefresh"), object: nil)
                     case .homebrew:
                         NotificationCenter.default.post(name: NSNotification.Name("HomebrewViewShouldRefresh"), object: nil)
+                    case .installers:
+                        NotificationCenter.default.post(name: NSNotification.Name("InstallersViewShouldRefresh"), object: nil)
                     case .lipo:
                         NotificationCenter.default.post(name: NSNotification.Name("LipoViewShouldRefresh"), object: nil)
                     case .orphans:

@@ -90,6 +90,11 @@ struct MainWindow: View {
                             FileSearchView()
                         }
 
+                    case .installers:
+                        withConsole {
+                            InstallersView()
+                        }
+
                     case .homebrew:
                         HomebrewView()
                             .environmentObject(brewManager)

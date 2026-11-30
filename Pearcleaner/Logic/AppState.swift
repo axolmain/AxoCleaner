@@ -724,17 +724,20 @@ enum Arch {
     }
 }
 
+// Raw values are persisted (startup page, hidden pages), so each case keeps a
+// fixed number. Declaration order is the sidebar order.
 enum CurrentPage: Int, CaseIterable, Identifiable {
-    case applications
-    case development
-    case fileSearch
-    case homebrew
-    case lipo
-    case orphans
-    case packages
-    case plugins
-    case services
-    case updater
+    case applications = 0
+    case development = 1
+    case fileSearch = 2
+    case homebrew = 3
+    case installers = 10
+    case lipo = 4
+    case orphans = 5
+    case packages = 6
+    case plugins = 7
+    case services = 8
+    case updater = 9
 
     var id: Int { rawValue }
 
@@ -766,6 +769,8 @@ enum CurrentPage: Int, CaseIterable, Identifiable {
             return (String(localized: "File Search"), "magnifyingglass")
         case .homebrew:
             return (String(localized: "Homebrew"), "mug")
+        case .installers:
+            return (String(localized: "Installers"), "shippingbox.and.arrow.backward")
         case .lipo:
             return (String(localized: "App Thinning"), "scissors")
         case .orphans:
