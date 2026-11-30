@@ -90,9 +90,16 @@ fastlane/test_output
 iOSInjectionProject/
 .DS_Store
 Builds/Export
-.claude
+# Agent workspace: local state is ignored, shared skills are tracked.
+.claude/*
+!.claude/skills/
+
+# Verification harness output (scripts/verify.py)
+.verify/
 Pearcleaner/Resources/Localizable.xcstrings.bak
 
 # Internal agent and operator artifacts
 /prompts/
 /operator-notes/
+__pycache__/
+*.profraw

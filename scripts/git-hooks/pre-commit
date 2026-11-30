@@ -1,0 +1,3 @@
+#!/bin/sh
+# Commit gate: see cmd_gate in scripts/verify.py.
+exec python3 "$(git rev-parse --show-toplevel)/scripts/verify.py" gate

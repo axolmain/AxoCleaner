@@ -1,0 +1,518 @@
+#!/usr/bin/env python3
+"""AxoCleaner verification harness.
+
+Runs the checks that decide whether a change is done, cheapest first, and
+records what was run against exactly which state of the working tree.
+
+    python3 scripts/verify.py            # standard: quick + e2e
+    python3 scripts/verify.py quick      # Debug build, identity check, unit tests
+    python3 scripts/verify.py e2e        # drive the real binary in a fake home
+    python3 scripts/verify.py full       # standard + unsigned Release build
+    python3 scripts/verify.py status     # does the last run cover this tree?
+    python3 scripts/verify.py sandbox -- list-orphaned   # run one read-only command
+    python3 scripts/verify.py install-hooks   # once per clone: turn on the commit gate
+
+The end-to-end tier runs the built app's command line with CFFIXED_USER_HOME
+pointed at a throwaway folder, so it exercises the real code paths without
+ever reading or changing the developer's own Library. Only the read-only
+commands in READ_ONLY_COMMANDS may be run this way: the scan also looks at
+the real /Library, so a deleting command would act on real files.
+
+The verify skill (.claude/skills/verify/SKILL.md) says when to use which tier.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import plistlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+STATE = ROOT / ".verify"
+LOGS = STATE / "logs"
+DERIVED = STATE / "derived"
+DERIVED_RELEASE = STATE / "derived-release"
+STAMP = STATE / "stamp.json"
+KNOWN_GAPS = ROOT / ".claude" / "skills" / "verify" / "known-gaps.json"
+
+PROJECT = "Pearcleaner.xcodeproj"
+APP_NAME = "AxoCleaner.app"
+DEBUG_APP = DERIVED / "Build" / "Products" / "Debug" / APP_NAME
+RELEASE_APP = DERIVED_RELEASE / "Build" / "Products" / "Release" / APP_NAME
+
+# Commands that only read. Anything else is refused by run_cli().
+READ_ONLY_COMMANDS = {"--help", "help", "list", "list-orphaned"}
+
+# A commit that touches only these needs no build or test run.
+DOCS_ONLY_SUFFIXES = (".md",)
+DOCS_ONLY_PREFIXES = ("docs/", ".claude/skills/", ".github/ISSUE_TEMPLATE/")
+
+
+# --------------------------------------------------------------------------
+# small helpers
+
+
+def sh(args, **kwargs):
+    return subprocess.run(args, cwd=ROOT, text=True, capture_output=True, **kwargs)
+
+
+def git(*args):
+    return sh(["git", *args]).stdout
+
+
+def run_logged(name, args, timeout):
+    """Run a command, keep its full output in .verify/logs/<name>.log."""
+    LOGS.mkdir(parents=True, exist_ok=True)
+    log = LOGS / f"{name}.log"
+    started = time.time()
+    try:
+        with log.open("w") as handle:
+            proc = subprocess.run(args, cwd=ROOT, stdout=handle, stderr=subprocess.STDOUT, timeout=timeout)
+        code = proc.returncode
+    except subprocess.TimeoutExpired:
+        code = 124
+        with log.open("a") as handle:
+            handle.write(f"\n[verify.py] timed out after {timeout}s\n")
+    return code, log, round(time.time() - started, 1)
+
+
+def result(name, ok, seconds=0.0, detail="", log=None, extra=None):
+    entry = {"name": name, "ok": ok, "seconds": seconds, "detail": detail}
+    if log:
+        entry["log"] = str(Path(log).relative_to(ROOT))
+    if extra:
+        entry.update(extra)
+    mark = "PASS" if ok else "FAIL"
+    print(f"  [{mark}] {name} ({seconds}s) {detail}".rstrip())
+    if not ok and log:
+        print(f"         log: {entry['log']}")
+    return entry
+
+
+def tail_matching(log, needles, limit=12):
+    lines = []
+    for line in Path(log).read_text(errors="replace").splitlines():
+        if any(needle in line for needle in needles):
+            lines.append(line.strip())
+    return lines[-limit:]
+
+
+# --------------------------------------------------------------------------
+# what state of the tree a run covers
+
+
+def fingerprint():
+    """Hash of HEAD plus every uncommitted change, staged or not.
+
+    Two runs with the same fingerprint looked at byte-identical sources, so
+    a stamp is only trusted while the fingerprint still matches.
+    """
+    digest = hashlib.sha256()
+    digest.update(git("rev-parse", "HEAD").encode())
+    digest.update(sh(["git", "diff", "HEAD", "--binary"]).stdout.encode(errors="replace"))
+    for name in sorted(filter(None, git("ls-files", "--others", "--exclude-standard", "-z").split("\0"))):
+        digest.update(name.encode())
+        path = ROOT / name
+        if path.is_file():
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def read_stamp():
+    try:
+        return json.loads(STAMP.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def write_stamp(tiers, results):
+    STATE.mkdir(parents=True, exist_ok=True)
+    ok = all(entry["ok"] for entry in results)
+    previous = read_stamp() or {}
+    same_tree = previous.get("fingerprint") == fingerprint() and previous.get("ok")
+    covered = sorted(set(tiers) | set(previous.get("tiers", []))) if (same_tree and ok) else sorted(tiers)
+    STAMP.write_text(json.dumps({
+        "fingerprint": fingerprint(),
+        "head": git("rev-parse", "HEAD").strip(),
+        "tiers": covered,
+        "ok": ok,
+        "when": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "results": results,
+    }, indent=2) + "\n")
+    return ok
+
+
+def covering_stamp():
+    """The last passing run, if it looked at exactly the current tree."""
+    stamp = read_stamp()
+    if stamp and stamp.get("ok") and stamp.get("fingerprint") == fingerprint():
+        return stamp
+    return None
+
+
+# --------------------------------------------------------------------------
+# tier: quick
+
+
+def xcodebuild(action, scheme, configuration, derived, extra=()):
+    return [
+        "xcodebuild", "-project", PROJECT, "-scheme", scheme, "-configuration", configuration,
+        "-destination", f"platform=macOS,arch={os.uname().machine}",
+        "-derivedDataPath", str(derived), "CODE_SIGNING_ALLOWED=NO", *extra, action,
+    ]
+
+
+def step_build_debug():
+    code, log, seconds = run_logged(
+        "build-debug", xcodebuild("build-for-testing", "Pearcleaner Debug", "Debug", DERIVED, ["-quiet"]), 1800)
+    detail = "" if code == 0 else "; ".join(tail_matching(log, ["error:"], 3))
+    return result("build (Debug)", code == 0, seconds, detail, log)
+
+
+def step_identity(app, configuration):
+    code, log, seconds = run_logged(
+        f"identity-{configuration.lower()}",
+        [sys.executable, "scripts/verify-build-identity.py", str(app), "--configuration", configuration], 60)
+    return result(f"identity ({configuration})", code == 0, seconds, "", log)
+
+
+def step_unit_tests():
+    code, log, seconds = run_logged(
+        "unit-tests", xcodebuild("test-without-building", "Pearcleaner Debug", "Debug", DERIVED), 1800)
+    summary = tail_matching(log, ["Executed "], 1)
+    detail = summary[0] if summary else "no test summary found"
+    extra = {}
+    if code != 0:
+        failures = tail_matching(log, [" failed (", "error:"], 12)
+        extra["failures"] = failures
+        for line in failures:
+            print(f"         {line}")
+    return result("unit tests", code == 0 and bool(summary), seconds, detail, log, extra)
+
+
+def tier_quick():
+    print("quick: build, identity, unit tests")
+    results = [step_build_debug()]
+    if results[-1]["ok"]:
+        results.append(step_identity(DEBUG_APP, "Debug"))
+        results.append(step_unit_tests())
+    return results
+
+
+# --------------------------------------------------------------------------
+# tier: e2e
+
+
+def app_binary(app):
+    info = plistlib.loads((app / "Contents" / "Info.plist").read_bytes())
+    return app / "Contents" / "MacOS" / info["CFBundleExecutable"]
+
+
+def make_app(folder, name, bundle_id):
+    """A minimal but well-formed .app bundle."""
+    executable = "".join(ch for ch in name if ch.isalnum())
+    contents = folder / f"{name}.app" / "Contents"
+    (contents / "MacOS").mkdir(parents=True)
+    (contents / "Info.plist").write_bytes(plistlib.dumps({
+        "CFBundleIdentifier": bundle_id,
+        "CFBundleName": name,
+        "CFBundleExecutable": executable,
+        "CFBundleShortVersionString": "1.0",
+        "CFBundleVersion": "1",
+        "CFBundlePackageType": "APPL",
+    }))
+    binary = contents / "MacOS" / executable
+    binary.write_text("#!/bin/sh\n")
+    binary.chmod(0o755)
+    return contents.parent
+
+
+def make_home():
+    """A fake home folder with one installed app, its data, and one orphan."""
+    home = Path(os.path.realpath(tempfile.mkdtemp(prefix="axocleaner-verify-")))
+    for sub in ("Applications", "Library/Application Support", "Library/Caches", "Library/Preferences"):
+        (home / sub).mkdir(parents=True)
+    make_app(home / "Applications", "Example Owner", "com.example.owner")
+    for item in ("com.example.owner", "com.example.gone", "com.apple.fixtureprobe"):
+        folder = home / "Library" / "Application Support" / item
+        folder.mkdir()
+        (folder / "data").write_text("fixture\n")
+    return home
+
+
+def run_cli(home, args, timeout=120):
+    """Run the built app's command line inside the fake home. Read-only only."""
+    if not args or args[0] not in READ_ONLY_COMMANDS:
+        raise SystemExit(f"refusing to run {args!r}: only {sorted(READ_ONLY_COMMANDS)} are allowed in the sandbox")
+    if not str(home).startswith(os.path.realpath(tempfile.gettempdir())):
+        raise SystemExit(f"refusing to use {home} as a sandbox home: it is not under the temp directory")
+    env = dict(os.environ, CFFIXED_USER_HOME=str(home), LLVM_PROFILE_FILE=str(STATE / "e2e.profraw"))
+    proc = subprocess.run([str(app_binary(DEBUG_APP)), *args], env=env, text=True, cwd=home,
+                          capture_output=True, timeout=timeout)
+    return proc.returncode, proc.stdout + proc.stderr
+
+
+def paths_in_home(output, home):
+    """Output lines that are paths inside the fake home, relative to it.
+
+    The scan also reports real /Library items, which differ per machine, so
+    scenarios only ever assert on the fixture's own paths.
+    """
+    found = set()
+    for line in output.splitlines():
+        line = line.strip()
+        if not line.startswith("/"):
+            continue
+        real = os.path.realpath(line)
+        if real.startswith(str(home) + "/"):
+            found.add(os.path.relpath(real, home))
+    return found
+
+
+SUPPORT = "Library/Application Support"
+
+
+def scenario_help(home):
+    code, output = run_cli(home, ["--help"])
+    wanted = ["list", "list-orphaned", "uninstall", "uninstall-all", "remove-orphaned"]
+    missing = [name for name in wanted if name not in output]
+    return code == 0 and not missing, f"exit {code}, missing subcommands: {missing or 'none'}"
+
+
+def scenario_list_app_files(home):
+    code, output = run_cli(home, ["list", str(home / "Applications" / "Example Owner.app")])
+    found = paths_in_home(output, home)
+    wanted = {"Applications/Example Owner.app", f"{SUPPORT}/com.example.owner"}
+    unwanted = {f"{SUPPORT}/com.example.gone", f"{SUPPORT}/com.apple.fixtureprobe"}
+    ok = code == 0 and wanted <= found and not (unwanted & found)
+    return ok, f"exit {code}, found {sorted(found)}"
+
+
+def scenario_orphan_listed(home):
+    code, output = run_cli(home, ["list-orphaned"])
+    found = paths_in_home(output, home)
+    return code == 0 and f"{SUPPORT}/com.example.gone" in found, f"exit {code}, found {sorted(found)}"
+
+
+def scenario_apple_data_never_orphaned(home):
+    code, output = run_cli(home, ["list-orphaned"])
+    found = paths_in_home(output, home)
+    return code == 0 and f"{SUPPORT}/com.apple.fixtureprobe" not in found, f"exit {code}, found {sorted(found)}"
+
+
+def scenario_installed_app_data_not_orphaned(home):
+    code, output = run_cli(home, ["list-orphaned"])
+    found = paths_in_home(output, home)
+    return code == 0 and f"{SUPPORT}/com.example.owner" not in found, f"exit {code}, found {sorted(found)}"
+
+
+# name, feature, function. The verify skill's table lists these by feature.
+SCENARIOS = [
+    ("cli-help", "CLI: help", scenario_help),
+    ("cli-list-app-files", "CLI: list", scenario_list_app_files),
+    ("cli-orphan-listed", "CLI: list-orphaned", scenario_orphan_listed),
+    ("cli-apple-data-never-orphaned", "CLI: list-orphaned", scenario_apple_data_never_orphaned),
+    ("cli-installed-app-data-not-orphaned", "CLI: list-orphaned", scenario_installed_app_data_not_orphaned),
+]
+
+
+def load_known_gaps():
+    try:
+        return {gap["scenario"]: gap for gap in json.loads(KNOWN_GAPS.read_text())["gaps"]}
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def tier_e2e(build=True):
+    print("e2e: real binary, fake home, read-only commands")
+    results = []
+    if build:
+        results.append(step_build_debug())
+        if not results[-1]["ok"]:
+            return results
+    gaps = load_known_gaps()
+    names = {name for name, _, _ in SCENARIOS}
+    for stale in sorted(set(gaps) - names):
+        results.append(result(f"e2e {stale}", False, detail="listed in known-gaps.json but no such scenario exists"))
+    for name, feature, function in SCENARIOS:
+        home = make_home()
+        started = time.time()
+        try:
+            passed, detail = function(home)
+        except subprocess.TimeoutExpired:
+            passed, detail = False, "timed out"
+        finally:
+            shutil.rmtree(home, ignore_errors=True)
+        seconds = round(time.time() - started, 1)
+        gap = gaps.get(name)
+        if gap and not passed:
+            # A recorded, explained failure. It does not fail the run, and it
+            # is reported every time so it cannot be forgotten.
+            results.append(result(f"e2e {name}", True, seconds, f"KNOWN GAP: {gap['reason']}",
+                                  extra={"feature": feature, "known_gap": True, "observed": detail}))
+        elif gap and passed:
+            results.append(result(f"e2e {name}", False, seconds,
+                                  "now passes: remove it from .claude/skills/verify/known-gaps.json",
+                                  extra={"feature": feature}))
+        else:
+            results.append(result(f"e2e {name}", passed, seconds, "" if passed else detail,
+                                  extra={"feature": feature}))
+    return results
+
+
+# --------------------------------------------------------------------------
+# tier: release build
+
+
+def tier_release():
+    print("release: unsigned Release build and identity")
+    code, log, seconds = run_logged(
+        "build-release",
+        ["xcodebuild", "-project", PROJECT, "-scheme", "Pearcleaner Release", "-configuration", "Release",
+         "-derivedDataPath", str(DERIVED_RELEASE), "CODE_SIGNING_ALLOWED=NO", "-quiet", "build"], 2400)
+    detail = "" if code == 0 else "; ".join(tail_matching(log, ["error:"], 3))
+    results = [result("build (Release)", code == 0, seconds, detail, log)]
+    if code == 0:
+        results.append(step_identity(RELEASE_APP, "Release"))
+    return results
+
+
+# --------------------------------------------------------------------------
+# commands
+
+
+def finish(tiers, results):
+    ok = write_stamp(tiers, results)
+    gaps = [entry for entry in results if entry.get("known_gap")]
+    print()
+    print(f"{'VERIFIED' if ok else 'NOT VERIFIED'}: {', '.join(tiers)} at {git('rev-parse', '--short', 'HEAD').strip()}"
+          f"{' + uncommitted changes' if git('status', '--porcelain').strip() else ''}")
+    if gaps:
+        print(f"known gaps still open: {', '.join(entry['name'] for entry in gaps)}")
+    if not ok:
+        print("fix the code, not the check. After three failed rounds, stop and ask the owner.")
+    return 0 if ok else 1
+
+
+def cmd_run(tier):
+    if tier == "quick":
+        return finish(["quick"], tier_quick())
+    if tier == "e2e":
+        return finish(["e2e"], tier_e2e())
+    results = tier_quick()
+    tiers = ["quick"]
+    if all(entry["ok"] for entry in results):
+        results += tier_e2e(build=False)
+        tiers.append("e2e")
+        if tier == "full" and all(entry["ok"] for entry in results):
+            results += tier_release()
+            tiers.append("release")
+    return finish(tiers, results)
+
+
+def cmd_status():
+    stamp = covering_stamp()
+    if stamp:
+        print(f"verified: {', '.join(stamp['tiers'])} ({stamp['when']})")
+        return 0
+    last = read_stamp()
+    if last and not last.get("ok"):
+        print("not verified: the last run failed")
+    elif last:
+        print("not verified: the tree has changed since the last passing run")
+    else:
+        print("not verified: no run recorded")
+    return 1
+
+
+def staged_files():
+    return [name for name in git("diff", "--cached", "--name-only", "-z").split("\0") if name]
+
+
+def is_docs_only(files):
+    return bool(files) and all(name.endswith(DOCS_ONLY_SUFFIXES) or name.startswith(DOCS_ONLY_PREFIXES) for name in files)
+
+
+def cmd_stamp_text():
+    """What the commit trailer should say about how this tree was checked."""
+    if is_docs_only(staged_files()):
+        print("not needed (docs only)")
+    else:
+        stamp = covering_stamp()
+        print(", ".join(stamp["tiers"]) if stamp else "none")
+    return 0
+
+
+def cmd_gate():
+    """Pre-commit hook: code may only be committed in a state the checks passed on.
+
+    Turn off with `git config axocleaner.verifyGate off`; skip once with
+    `git commit --no-verify`.
+    """
+    files = staged_files()
+    if git("config", "--get", "axocleaner.verifyGate").strip().lower() == "off" or not files:
+        return 0
+    if is_docs_only(files):
+        return 0
+    stamp = covering_stamp()
+    if stamp and {"quick", "e2e"} <= set(stamp["tiers"]):
+        return 0
+    print("verify gate: no passing run of `python3 scripts/verify.py` covers the code being committed.")
+    print("  Run it, then commit without changing anything in between.")
+    print("  If this change truly cannot be verified, say why in the message and use `git commit --no-verify`.")
+    return 1
+
+
+def cmd_install_hooks():
+    sh(["git", "config", "core.hooksPath", "scripts/git-hooks"])
+    print("commit gate on (core.hooksPath = scripts/git-hooks)")
+    return 0
+
+
+def cmd_sandbox(args, keep):
+    if not DEBUG_APP.exists():
+        print("no Debug build yet: run `python3 scripts/verify.py quick` first")
+        return 1
+    home = make_home()
+    try:
+        expanded = [arg.replace("{home}", str(home)) for arg in args]
+        code, output = run_cli(home, expanded)
+        print(output, end="" if output.endswith("\n") else "\n")
+        print(f"[sandbox home: {home}{'' if keep else ' (removed)'}; exit {code}]")
+        return code
+    finally:
+        if not keep:
+            shutil.rmtree(home, ignore_errors=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", nargs="?", default="standard",
+                        choices=["standard", "quick", "e2e", "full", "status", "sandbox",
+                                 "gate", "stamp-text", "install-hooks"])
+    parser.add_argument("--keep", action="store_true", help="sandbox: keep the fake home afterwards")
+    parser.add_argument("rest", nargs=argparse.REMAINDER, help="sandbox: the read-only command to run, after --")
+    options = parser.parse_args()
+
+    if options.command in ("standard", "quick", "e2e", "full"):
+        return cmd_run(options.command)
+    if options.command == "status":
+        return cmd_status()
+    if options.command == "gate":
+        return cmd_gate()
+    if options.command == "stamp-text":
+        return cmd_stamp_text()
+    if options.command == "install-hooks":
+        return cmd_install_hooks()
+    rest = [arg for arg in options.rest if arg != "--"]
+    return cmd_sandbox(rest, options.keep)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

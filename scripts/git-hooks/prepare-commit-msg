@@ -1,0 +1,6 @@
+#!/bin/sh
+# Record in each commit how it was checked, including "none".
+case "$2" in merge) exit 0 ;; esac
+stamp=$(python3 "$(git rev-parse --show-toplevel)/scripts/verify.py" stamp-text 2>/dev/null) || exit 0
+[ -n "$stamp" ] || exit 0
+git interpret-trailers --in-place --if-exists doNothing --trailer "Verified: $stamp" "$1"
