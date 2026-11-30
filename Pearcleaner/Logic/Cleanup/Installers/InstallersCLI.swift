@@ -52,6 +52,8 @@ extension PearCLI {
             if !result.status.isComplete || failed > 0 {
                 throw ExitCode.failure
             }
+            // Returning would continue into the GUI launch, so exit like the other subcommands.
+            Foundation.exit(0)
         }
 
         private func printText(items: [InstallerItem], chosen: Set<String>, status: CleanupScanStatus, outcome: CleanupTrashOutcome?, now: Date) {
@@ -86,16 +88,16 @@ extension PearCLI {
                 let kind: String
                 let source: String
                 let downloaded_from: [String]
-                let installed_match: Match?
-                let age_days: Int?
+                let installed_match: Nullable<Match>
+                let age_days: Nullable<Int>
                 let preselected: Bool
             }
             struct Match: Encodable {
                 let app: String
                 let app_path: String
-                let bundle_id: String?
-                let installed_version: String?
-                let installer_version: String?
+                let bundle_id: Nullable<String>
+                let installed_version: Nullable<String>
+                let installer_version: Nullable<String>
                 let relation: String
                 let verified: Bool
             }
@@ -110,7 +112,7 @@ extension PearCLI {
                 let reasons: [String]
                 let dry_run: Bool
                 let items: [Item]
-                let result: Moved?
+                let result: Nullable<Moved>
             }
             let report = Report(
                 scan_status: status.jsonValue,
@@ -123,24 +125,43 @@ extension PearCLI {
                         kind: item.kind.rawValue,
                         source: item.source.label,
                         downloaded_from: item.downloadedFrom,
-                        installed_match: item.match.map {
-                            Match(app: $0.appName, app_path: $0.appPath, bundle_id: $0.bundleIdentifier,
-                                  installed_version: $0.installedVersion, installer_version: $0.installerVersion,
+                        installed_match: Nullable(item.match.map {
+                            Match(app: $0.appName, app_path: $0.appPath, bundle_id: Nullable($0.bundleIdentifier),
+                                  installed_version: Nullable($0.installedVersion), installer_version: Nullable($0.installerVersion),
                                   relation: $0.relation.rawValue, verified: $0.verifiedByBundleID)
-                        },
-                        age_days: item.ageDays(now: now),
+                        }),
+                        age_days: Nullable(item.ageDays(now: now)),
                         preselected: chosen.contains(item.id)
                     )
                 },
-                result: outcome.map {
+                result: Nullable(outcome.map {
                     Moved(moved: $0.moved.map(\.path), changed: $0.changed.map(\.path),
                           missing: $0.missing.map(\.path), failed: $0.failed.map(\.path))
-                }
+                })
             )
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
             let data = try encoder.encode(report)
             print(String(decoding: data, as: UTF8.self))
+        }
+    }
+}
+
+/// Encodes a missing value as an explicit JSON `null`, so every key is always
+/// present for scripts that read the output.
+struct Nullable<Wrapped: Encodable>: Encodable {
+    let value: Wrapped?
+
+    init(_ value: Wrapped?) {
+        self.value = value
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        if let value {
+            try container.encode(value)
+        } else {
+            try container.encodeNil()
         }
     }
 }
