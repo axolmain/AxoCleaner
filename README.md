@@ -1,3 +1,6 @@
+> [!NOTE]
+> **AxoCleaner** is a personal fork of [Onglai](https://github.com/ysya/Onglai) by ysya, which is itself a continuation of [Pearcleaner](https://github.com/alienator88/Pearcleaner) by Alin Lupascu (alienator88). It has its own app identifiers (`com.axolmain.AxoCleaner`) and is developed independently. The rest of this README still describes Onglai and will be rewritten as the fork diverges. Licensed under Apache 2.0 with the Commons Clause, as the original; see [LICENSE.md](LICENSE.md).
+
 <p align="center">
    <img src="Onglai%20Resources/onglai-1024.png" align="center" width="160" height="160" />
    <br />

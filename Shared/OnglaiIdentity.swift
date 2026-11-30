@@ -3,16 +3,16 @@ import Foundation
 /// Debug builds must never claim the installed release's privacy identity.
 enum OnglaiIdentity {
     #if DEBUG
-    static let bundleIdentifier = "me.ysya.Onglai.Debug"
-    static let urlScheme = "onglai-debug"
+    static let bundleIdentifier = "com.axolmain.AxoCleaner.Debug"
+    static let urlScheme = "axocleaner-debug"
     static let isDebug = true
     static let watcherNotificationPrefix = bundleIdentifier
     static let supportDirectoryName = "Pearcleaner-Debug"
     static let cliName = "ong-debug"
-    static let temporaryDirectoryPrefix = "onglai-debug"
+    static let temporaryDirectoryPrefix = "axocleaner-debug"
     #else
-    static let bundleIdentifier = "me.ysya.Onglai"
-    static let urlScheme = "onglai"
+    static let bundleIdentifier = "com.axolmain.AxoCleaner"
+    static let urlScheme = "axocleaner"
     static let isDebug = false
     // Retain the existing release notification and storage names.
     static let watcherNotificationPrefix = "Pearcleaner"

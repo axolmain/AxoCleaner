@@ -11,7 +11,7 @@ def main():
     contents = Path(os.environ["TARGET_BUILD_DIR"]) / os.environ["CONTENTS_FOLDER_PATH"]
     identifier = os.environ["PRODUCT_BUNDLE_IDENTIFIER"]
     for name, directory in (("Helper", "LaunchDaemons"), ("Sentinel", "LaunchAgents")):
-        original_name = f"me.ysya.Onglai.{name}.plist"
+        original_name = f"com.axolmain.AxoCleaner.{name}.plist"
         template = source_root / f"Pearcleaner{name}" / original_name
         data = plistlib.loads(template.read_bytes())
         label = f"{identifier}.{name}"

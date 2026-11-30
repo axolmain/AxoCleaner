@@ -12,9 +12,9 @@ def read_plist(path):
 
 def verify(app, configuration):
     debug = configuration == "Debug"
-    identifier = "me.ysya.Onglai.Debug" if debug else "me.ysya.Onglai"
-    scheme = "onglai-debug" if debug else "onglai"
-    group_suffix = ".group.onglai.debug" if debug else ".group.onglai"
+    identifier = "com.axolmain.AxoCleaner.Debug" if debug else "com.axolmain.AxoCleaner"
+    scheme = "axocleaner-debug" if debug else "axocleaner"
+    group_suffix = ".group.axocleaner.debug" if debug else ".group.axocleaner"
     contents = app / "Contents"
     info = read_plist(contents / "Info.plist")
     assert info["CFBundleIdentifier"] == identifier, "Unexpected main app identifier"
@@ -38,7 +38,7 @@ def verify(app, configuration):
         if name == "Helper":
             assert data["MachServices"] == {label: True}, "Unexpected helper Mach service"
         if debug:
-            assert not (destination / f"me.ysya.Onglai.{name}.plist").exists(), "Production service in Debug"
+            assert not (destination / f"com.axolmain.AxoCleaner.{name}.plist").exists(), "Production service in Debug"
 
 
 def main():

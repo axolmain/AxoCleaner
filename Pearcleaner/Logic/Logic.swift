@@ -1451,7 +1451,7 @@ func createTarArchive(appState: AppState) {
 
     do {
         let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(
-            (OnglaiIdentity.isDebug ? "onglai-debug-Bundle-" : "Bundle-") + appState.appInfo.appName)
+            (OnglaiIdentity.isDebug ? "axocleaner-debug-Bundle-" : "Bundle-") + appState.appInfo.appName)
 
         // Create a temporary directory to organize the paths
         try FileManager.default.createDirectory(
@@ -1496,7 +1496,7 @@ func createTarArchive(appState: AppState) {
             let errorData = pipe.fileHandleForReading.readDataToEndOfFile()
             let errorMessage = String(data: errorData, encoding: .utf8) ?? "Unknown error"
             throw NSError(
-                domain: "me.ysya.Onglai.archiveExport",
+                domain: "com.axolmain.AxoCleaner.archiveExport",
                 code: Int(process.terminationStatus),
                 userInfo: [NSLocalizedDescriptionKey: errorMessage])
         }

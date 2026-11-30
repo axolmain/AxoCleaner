@@ -168,7 +168,7 @@
 		C78FF5E22EC1B1E100FC610A /* KeychainPasswordManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainPasswordManager.swift; sourceTree = "<group>"; };
 		C7A2A4D52DDB957D006E05E4 /* CLI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CLI.swift; sourceTree = "<group>"; };
 		C7A6DBF02C9DD27200CFA042 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		C7B3AB072D83900B00D829C5 /* me.ysya.Onglai.Sentinel.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = me.ysya.Onglai.Sentinel.plist; sourceTree = "<group>"; };
+		C7B3AB072D83900B00D829C5 /* com.axolmain.AxoCleaner.Sentinel.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = com.axolmain.AxoCleaner.Sentinel.plist; sourceTree = "<group>"; };
 		C7BB99282E8AF1CB007BBB81 /* PluginsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluginsView.swift; sourceTree = "<group>"; };
 		C7BB992E2E8B225F007BBB81 /* FileSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileSearchView.swift; sourceTree = "<group>"; };
 		C7C90DD22DA81C590056769A /* Lipo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lipo.swift; sourceTree = "<group>"; };
@@ -219,7 +219,7 @@
 		C73545FC2D849B7E00A3DC0C /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				me.ysya.Onglai.Helper.plist,
+				com.axolmain.AxoCleaner.Helper.plist,
 			);
 			target = C73545EF2D849A1B00A3DC0C /* PearcleanerHelper */;
 		};
@@ -328,7 +328,7 @@
 		C72893102AFD51EA00C8C1CD /* PearcleanerSentinel */ = {
 			isa = PBXGroup;
 			children = (
-				C7B3AB072D83900B00D829C5 /* me.ysya.Onglai.Sentinel.plist */,
+				C7B3AB072D83900B00D829C5 /* com.axolmain.AxoCleaner.Sentinel.plist */,
 				C78733BC2E674496008615F2 /* FileWatcher.swift */,
 				C72893112AFD51EA00C8C1CD /* main.swift */,
 			);
@@ -677,8 +677,8 @@
 			);
 			inputPaths = (
 				"$(SRCROOT)/scripts/configure-launch-services.py",
-				"$(SRCROOT)/PearcleanerHelper/me.ysya.Onglai.Helper.plist",
-				"$(SRCROOT)/PearcleanerSentinel/me.ysya.Onglai.Sentinel.plist",
+				"$(SRCROOT)/PearcleanerHelper/com.axolmain.AxoCleaner.Helper.plist",
+				"$(SRCROOT)/PearcleanerSentinel/com.axolmain.AxoCleaner.Sentinel.plist",
 			);
 			outputFileListPaths = (
 			);
@@ -800,14 +800,14 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=$(SRCROOT)/Pearcleaner/Logic/AppsUpdater/PrivateFrameworks/CommerceKit/module.modulemap -Xcc -fmodule-map-file=$(SRCROOT)/Pearcleaner/Logic/AppsUpdater/PrivateFrameworks/StoreFoundation/module.modulemap";
-				PRODUCT_BUNDLE_IDENTIFIER = me.ysya.OnglaiTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.axolmain.AxoCleanerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				SYSTEM_FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SYSTEM_LIBRARY_DIR)/PrivateFrameworks",
 				);
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Onglai.app/Contents/MacOS/Onglai";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AxoCleaner.app/Contents/MacOS/AxoCleaner";
 			};
 			name = Debug;
 		};
@@ -826,14 +826,14 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=$(SRCROOT)/Pearcleaner/Logic/AppsUpdater/PrivateFrameworks/CommerceKit/module.modulemap -Xcc -fmodule-map-file=$(SRCROOT)/Pearcleaner/Logic/AppsUpdater/PrivateFrameworks/StoreFoundation/module.modulemap";
-				PRODUCT_BUNDLE_IDENTIFIER = me.ysya.OnglaiTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.axolmain.AxoCleanerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				SYSTEM_FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SYSTEM_LIBRARY_DIR)/PrivateFrameworks",
 				);
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Onglai.app/Contents/MacOS/Onglai";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AxoCleaner.app/Contents/MacOS/AxoCleaner";
 			};
 			name = Release;
 		};
@@ -855,7 +855,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = "$(APP_VERSION)";
 				OTHER_CODE_SIGN_FLAGS = "--identifier $(PRODUCT_BUNDLE_IDENTIFIER)";
-				PRODUCT_BUNDLE_IDENTIFIER = me.ysya.Onglai.Debug.Sentinel;
+				PRODUCT_BUNDLE_IDENTIFIER = com.axolmain.AxoCleaner.Debug.Sentinel;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -880,7 +880,7 @@
 				INSTALL_PATH = "";
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = "$(APP_VERSION)";
-				PRODUCT_BUNDLE_IDENTIFIER = me.ysya.Onglai.Sentinel;
+				PRODUCT_BUNDLE_IDENTIFIER = com.axolmain.AxoCleaner.Sentinel;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -902,7 +902,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = "$(APP_VERSION)";
 				OTHER_CODE_SIGN_FLAGS = "--identifier $(PRODUCT_BUNDLE_IDENTIFIER)";
-				PRODUCT_BUNDLE_IDENTIFIER = me.ysya.Onglai.Debug.Helper;
+				PRODUCT_BUNDLE_IDENTIFIER = com.axolmain.AxoCleaner.Debug.Helper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_OBJC_BRIDGING_HEADER = "";
@@ -925,7 +925,7 @@
 				INSTALL_PATH = "";
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = "$(APP_VERSION)";
-				PRODUCT_BUNDLE_IDENTIFIER = me.ysya.Onglai.Helper;
+				PRODUCT_BUNDLE_IDENTIFIER = com.axolmain.AxoCleaner.Helper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_OBJC_BRIDGING_HEADER = "";
@@ -997,8 +997,8 @@
 				MARKETING_VERSION = 4.4.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
-				ONGLAI_APP_GROUP_IDENTIFIER = "$(DEVELOPMENT_TEAM).group.onglai.debug";
-				ONGLAI_URL_SCHEME = "onglai-debug";
+				ONGLAI_APP_GROUP_IDENTIFIER = "$(DEVELOPMENT_TEAM).group.axocleaner.debug";
+				ONGLAI_URL_SCHEME = "axocleaner-debug";
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -1066,8 +1066,8 @@
 				MARKETING_VERSION = 4.4.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
-				ONGLAI_APP_GROUP_IDENTIFIER = "$(DEVELOPMENT_TEAM).group.onglai";
-				ONGLAI_URL_SCHEME = onglai;
+				ONGLAI_APP_GROUP_IDENTIFIER = "$(DEVELOPMENT_TEAM).group.axocleaner";
+				ONGLAI_URL_SCHEME = axocleaner;
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -1105,7 +1105,7 @@
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Pearcleaner/Resources/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Onglai Debug";
+				INFOPLIST_KEY_CFBundleDisplayName = "AxoCleaner Debug";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				INFOPLIST_KEY_NSSystemAdministrationUsageDescription = "Onglai requires full disk access to be able to delete files in locations with no permission";
@@ -1119,8 +1119,8 @@
 				ONLY_ACTIVE_ARCH = YES;
 				OTHER_LDFLAGS = "";
 				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=$(SRCROOT)/Pearcleaner/Logic/AppsUpdater/PrivateFrameworks/CommerceKit/module.modulemap -Xcc -fmodule-map-file=$(SRCROOT)/Pearcleaner/Logic/AppsUpdater/PrivateFrameworks/StoreFoundation/module.modulemap";
-				PRODUCT_BUNDLE_IDENTIFIER = me.ysya.Onglai.Debug;
-				PRODUCT_NAME = Onglai;
+				PRODUCT_BUNDLE_IDENTIFIER = com.axolmain.AxoCleaner.Debug;
+				PRODUCT_NAME = AxoCleaner;
 				PRODUCT_MODULE_NAME = Pearcleaner;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				"PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]" = "";
@@ -1164,7 +1164,7 @@
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Pearcleaner/Resources/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Onglai;
+				INFOPLIST_KEY_CFBundleDisplayName = AxoCleaner;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				INFOPLIST_KEY_NSSystemAdministrationUsageDescription = "Onglai requires full disk access to be able to delete files in locations with no permission";
@@ -1177,8 +1177,8 @@
 				MARKETING_VERSION = "$(APP_VERSION)";
 				OTHER_LDFLAGS = "";
 				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=$(SRCROOT)/Pearcleaner/Logic/AppsUpdater/PrivateFrameworks/CommerceKit/module.modulemap -Xcc -fmodule-map-file=$(SRCROOT)/Pearcleaner/Logic/AppsUpdater/PrivateFrameworks/StoreFoundation/module.modulemap";
-				PRODUCT_BUNDLE_IDENTIFIER = me.ysya.Onglai;
-				PRODUCT_NAME = Onglai;
+				PRODUCT_BUNDLE_IDENTIFIER = com.axolmain.AxoCleaner;
+				PRODUCT_NAME = AxoCleaner;
 				PRODUCT_MODULE_NAME = Pearcleaner;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				"PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]" = "";
@@ -1220,7 +1220,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = "$(APP_VERSION)";
-				PRODUCT_BUNDLE_IDENTIFIER = me.ysya.Onglai.Debug.FinderOpen;
+				PRODUCT_BUNDLE_IDENTIFIER = com.axolmain.AxoCleaner.Debug.FinderOpen;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				"PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]" = "";
@@ -1258,7 +1258,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = "$(APP_VERSION)";
-				PRODUCT_BUNDLE_IDENTIFIER = me.ysya.Onglai.FinderOpen;
+				PRODUCT_BUNDLE_IDENTIFIER = com.axolmain.AxoCleaner.FinderOpen;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				"PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]" = "";

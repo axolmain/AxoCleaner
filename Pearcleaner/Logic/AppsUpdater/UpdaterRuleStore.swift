@@ -7,7 +7,7 @@ final class UpdaterRuleStore: @unchecked Sendable {
     typealias Clock = @Sendable () -> Date
 
     static let shared = UpdaterRuleStore()
-    static let sourceURL = URL(string: "https://raw.githubusercontent.com/ysya/Onglai/main/Pearcleaner/Resources/updater-rules.json")!
+    static let sourceURL = URL(string: "https://raw.githubusercontent.com/axolmain/AxoCleaner/main/Pearcleaner/Resources/updater-rules.json")!
     static let cacheKey = "settings.updater.rules.cache.v1"
     private static let checkedAtKey = "settings.updater.rules.checkedAt.v1"
     private static let refreshInterval: TimeInterval = 6 * 60 * 60

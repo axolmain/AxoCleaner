@@ -7,7 +7,7 @@ final class UpdaterRuleStoreTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: defaultsSuite) }
         let store = UpdaterRuleStore(bundledRules: UpdaterRuleFixture.rules(), defaults: defaults, loader: { request, limit in
             XCTAssertEqual(request.url?.absoluteString,
-                           "https://raw.githubusercontent.com/ysya/Onglai/main/Pearcleaner/Resources/updater-rules.json")
+                           "https://raw.githubusercontent.com/axolmain/AxoCleaner/main/Pearcleaner/Resources/updater-rules.json")
             XCTAssertLessThanOrEqual(request.timeoutInterval, 5)
             XCTAssertEqual(limit, 256 * 1024)
             return Self.response(UpdaterRuleFixture.data(revision: 3), request: request)

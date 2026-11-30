@@ -7,7 +7,7 @@
 	<key>OnglaiReleaseVersion</key>
 	<string>$(ONGLAI_RELEASE_VERSION)</string>
 	<key>SUFeedURL</key>
-	<string>https://github.com/axolmain/Onglai/releases/latest/download/appcast.xml</string>
+	<string>https://github.com/axolmain/AxoCleaner/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>jOCam59sMZGr7idfYx42W/UeUQvt1L8vlKeuykBnqtU=</string>
 	<key>SUEnableAutomaticChecks</key>

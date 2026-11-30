@@ -28,7 +28,7 @@ class AppPathFinder {
     private var appInfo: AppInfo
     private var locations: Locations
     private var ownedFiles = Set<URL>()
-    private let collectionAccessQueue = DispatchQueue(label: "me.ysya.Onglai.appPathFinder.collectionAccess")
+    private let collectionAccessQueue = DispatchQueue(label: "com.axolmain.AxoCleaner.appPathFinder.collectionAccess")
     @AppStorage("settings.general.searchSensitivity") private var sensitivityLevel: SearchSensitivityLevel = .strict
     @AppStorage("settings.general.searchTextContent") private var searchTextContent: Bool = false
 

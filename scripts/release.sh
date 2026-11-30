@@ -20,7 +20,7 @@ VERSION="${1:?usage: scripts/release.sh <version> [notes.md]}"
 NOTES="${2:-}"
 TEAM_ID="${ONGLAI_DEVELOPMENT_TEAM:-}"
 NOTARY_PROFILE="${ONGLAI_NOTARY_PROFILE:-}"
-APP_GROUP_ID="${ONGLAI_APP_GROUP_IDENTIFIER:-${TEAM_ID}.group.onglai}"
+APP_GROUP_ID="${ONGLAI_APP_GROUP_IDENTIFIER:-${TEAM_ID}.group.axocleaner}"
 RELEASE_MODE="${ONGLAI_RELEASE_MODE:-developer-id}"
 SPARKLE_ACCOUNT="${ONGLAI_SPARKLE_ACCOUNT:-onglai}"
 
@@ -127,7 +127,7 @@ EOF
     -allowProvisioningUpdates \
     -quiet
 
-  APP="$EXPORT_DIR/Onglai.app"
+  APP="$EXPORT_DIR/AxoCleaner.app"
 else
   echo "warning: creating a non-notarized Apple Development build"
   echo "warning: users must approve it with Privacy & Security > Open Anyway"
@@ -147,10 +147,10 @@ else
     -quiet \
     build
 
-  APP="$DERIVED_DATA/Build/Products/Release/Onglai.app"
+  APP="$DERIVED_DATA/Build/Products/Release/AxoCleaner.app"
 fi
 
-[ -d "$APP" ] || { echo "error: exported Onglai.app not found" >&2; exit 1; }
+[ -d "$APP" ] || { echo "error: exported AxoCleaner.app not found" >&2; exit 1; }
 
 ACTUAL_TEAM=$(codesign --display --verbose=4 "$APP" 2>&1 | awk -F= '/^TeamIdentifier=/{print $2}')
 ACTUAL_IDENTIFIER=$(codesign --display --verbose=4 "$APP" 2>&1 | awk -F= '/^Identifier=/{print $2}')
@@ -158,7 +158,7 @@ HELPER_TEAM=$(codesign --display --verbose=4 "$APP/Contents/MacOS/PearcleanerHel
 
 [ "$ACTUAL_TEAM" = "$TEAM_ID" ] || { echo "error: app was signed by unexpected team $ACTUAL_TEAM" >&2; exit 1; }
 [ "$HELPER_TEAM" = "$TEAM_ID" ] || { echo "error: helper was signed by unexpected team $HELPER_TEAM" >&2; exit 1; }
-[ "$ACTUAL_IDENTIFIER" = "me.ysya.Onglai" ] || { echo "error: unexpected signing identifier $ACTUAL_IDENTIFIER" >&2; exit 1; }
+[ "$ACTUAL_IDENTIFIER" = "com.axolmain.AxoCleaner" ] || { echo "error: unexpected signing identifier $ACTUAL_IDENTIFIER" >&2; exit 1; }
 
 if ! VERIFY_OUTPUT=$(codesign --verify --deep --strict --verbose=2 "$APP" 2>&1); then
   if [ "$RELEASE_MODE" != "development" ] || ! grep -F "CSSMERR_TP_NOT_TRUSTED" <<<"$VERIFY_OUTPUT" >/dev/null; then
@@ -197,7 +197,7 @@ KEYCHAIN_PUBLIC_KEY=$("$GENERATE_KEYS" --account "$SPARKLE_ACCOUNT" -p)
   exit 1
 }
 
-EXPECTED_FEED_URL="https://github.com/ysya/Onglai/releases/latest/download/appcast.xml"
+EXPECTED_FEED_URL="https://github.com/axolmain/AxoCleaner/releases/latest/download/appcast.xml"
 BUNDLED_FEED_URL=$(/usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$APP/Contents/Info.plist")
 [ "$BUNDLED_FEED_URL" = "$EXPECTED_FEED_URL" ] || {
   echo "error: unexpected Sparkle feed URL $BUNDLED_FEED_URL" >&2
@@ -206,9 +206,9 @@ BUNDLED_FEED_URL=$(/usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$APP/Contents/
 
 "$GENERATE_APPCAST" \
   --account "$SPARKLE_ACCOUNT" \
-  --download-url-prefix "https://github.com/ysya/Onglai/releases/download/${VERSION}/" \
-  --full-release-notes-url "https://github.com/ysya/Onglai/releases/tag/${VERSION}" \
-  --link "https://github.com/ysya/Onglai/releases/tag/${VERSION}" \
+  --download-url-prefix "https://github.com/axolmain/AxoCleaner/releases/download/${VERSION}/" \
+  --full-release-notes-url "https://github.com/axolmain/AxoCleaner/releases/tag/${VERSION}" \
+  --link "https://github.com/axolmain/AxoCleaner/releases/tag/${VERSION}" \
   --maximum-versions 1 \
   -o "$APPCAST" \
   "$UPDATES_DIR"
@@ -236,11 +236,11 @@ else
 fi
 
 if [ -n "$NOTES" ]; then
-  gh release create "$VERSION" "$ZIP" "$APPCAST" -R ysya/Onglai --target "$COMMIT_SHA" --draft --title "$RELEASE_TITLE" --notes-file "$NOTES"
+  gh release create "$VERSION" "$ZIP" "$APPCAST" -R axolmain/AxoCleaner --target "$COMMIT_SHA" --draft --title "$RELEASE_TITLE" --notes-file "$NOTES"
 else
-  gh release create "$VERSION" "$ZIP" "$APPCAST" -R ysya/Onglai --target "$COMMIT_SHA" --draft --title "$RELEASE_TITLE" --generate-notes
+  gh release create "$VERSION" "$ZIP" "$APPCAST" -R axolmain/AxoCleaner --target "$COMMIT_SHA" --draft --title "$RELEASE_TITLE" --generate-notes
 fi
-gh release edit "$VERSION" -R ysya/Onglai --draft=false
+gh release edit "$VERSION" -R axolmain/AxoCleaner --draft=false
 git fetch -q origin "refs/tags/${VERSION}:refs/tags/${VERSION}"
 
-echo "Released: https://github.com/ysya/Onglai/releases/tag/${VERSION}"
+echo "Released: https://github.com/axolmain/AxoCleaner/releases/tag/${VERSION}"

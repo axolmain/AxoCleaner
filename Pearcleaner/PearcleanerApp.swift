@@ -57,7 +57,7 @@ struct PearcleanerApp: App {
 
     var body: some Scene {
 
-        WindowGroup("Onglai") {
+        WindowGroup("AxoCleaner") {
             MainWindow()
                 .environmentObject(appState)
                 .environmentObject(locations)

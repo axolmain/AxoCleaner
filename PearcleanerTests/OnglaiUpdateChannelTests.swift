@@ -9,8 +9,8 @@ final class OnglaiUpdateChannelTests: XCTestCase {
 
         XCTAssertEqual(OnglaiUpdateChannel.stable.preferredRelease(in: releases)?.tagName, "5.6.2")
         XCTAssertEqual(OnglaiUpdateChannel.stable.sparkleChannels, [])
-        XCTAssertEqual(OnglaiUpdateChannel.stable.releasesURL.path, "/repos/ysya/Onglai/releases/latest")
-        XCTAssertEqual(OnglaiUpdateChannel.beta.releasesURL.path, "/repos/ysya/Onglai/releases")
+        XCTAssertEqual(OnglaiUpdateChannel.stable.releasesURL.path, "/repos/axolmain/AxoCleaner/releases/latest")
+        XCTAssertEqual(OnglaiUpdateChannel.beta.releasesURL.path, "/repos/axolmain/AxoCleaner/releases")
     }
 
     func testBetaChoosesHighestVersionAndCanReturnToStable() throws {
@@ -23,7 +23,7 @@ final class OnglaiUpdateChannelTests: XCTestCase {
 
         XCTAssertEqual(beta?.tagName, "5.6.3-beta.10")
         XCTAssertEqual(beta?.appcastURL?.absoluteString,
-                       "https://github.com/ysya/Onglai/releases/download/5.6.3-beta.10/appcast.xml")
+                       "https://github.com/axolmain/AxoCleaner/releases/download/5.6.3-beta.10/appcast.xml")
         XCTAssertEqual(OnglaiUpdateChannel.beta.sparkleChannels, ["beta"])
 
         let promoted = try release("5.6.3")
@@ -60,11 +60,11 @@ final class OnglaiUpdateChannelTests: XCTestCase {
         )
         let updater = controller.updater
         let stableFeed = try XCTUnwrap(updater.feedURL)
-        XCTAssertEqual(stableFeed.path, "/ysya/Onglai/releases/latest/download/appcast.xml")
+        XCTAssertEqual(stableFeed.path, "/axolmain/AxoCleaner/releases/latest/download/appcast.xml")
 
         delegate.channel = .beta
         delegate.betaFeed = try release("5.6.3-beta.2", prerelease: true).appcastURL
-        XCTAssertEqual(updater.feedURL?.path, "/ysya/Onglai/releases/download/5.6.3-beta.2/appcast.xml")
+        XCTAssertEqual(updater.feedURL?.path, "/axolmain/AxoCleaner/releases/download/5.6.3-beta.2/appcast.xml")
         XCTAssertEqual(delegate.allowedChannels(for: updater), ["beta"])
 
         delegate.channel = .stable
@@ -78,7 +78,7 @@ final class OnglaiUpdateChannelTests: XCTestCase {
         let raw: [String: Any] = [
             "id": 1,
             "tag_name": tag,
-            "html_url": "https://github.com/ysya/Onglai/releases",
+            "html_url": "https://github.com/axolmain/AxoCleaner/releases",
             "published_at": "2026-11-25T00:00:00Z",
             "draft": draft,
             "prerelease": prerelease,

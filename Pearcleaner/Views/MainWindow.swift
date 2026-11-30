@@ -133,7 +133,7 @@ struct MainWindow: View {
         }
         .background(backgroundView(color: ThemeColors.shared(for: colorScheme).primaryBG))
         .frame(minWidth: 900, minHeight: 650)
-        .handlesExternalEvents(preferring: Set(arrayLiteral: "onglai"), allowing: Set(arrayLiteral: "*"))
+        .handlesExternalEvents(preferring: Set(arrayLiteral: "axocleaner"), allowing: Set(arrayLiteral: "*"))
         .handleFileDrop(
             updater: updater,
             fsm: fsm,

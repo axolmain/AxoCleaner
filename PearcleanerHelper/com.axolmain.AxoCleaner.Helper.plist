@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
 	<key>Label</key>
-	<string>me.ysya.Onglai.Helper</string>
+	<string>com.axolmain.AxoCleaner.Helper</string>
 	<key>BundleProgram</key>
 	<string>Contents/MacOS/PearcleanerHelper</string>
 	<key>MachServices</key>
 	<dict>
-		<key>me.ysya.Onglai.Helper</key>
+		<key>com.axolmain.AxoCleaner.Helper</key>
 		<true/>
 	</dict>
 	<key>AssociatedBundleIdentifiers</key>
 	<array>
-		<string>me.ysya.Onglai</string>
+		<string>com.axolmain.AxoCleaner</string>
 	</array>
 </dict>
 </plist>

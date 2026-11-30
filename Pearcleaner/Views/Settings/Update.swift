@@ -257,7 +257,7 @@ struct UpdateSettingsTab: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(Bundle.main.name) will check for updates")
                     .font(.callout)
-                Text(verbatim: "github.com/ysya/Onglai")
+                Text(verbatim: "github.com/axolmain/AxoCleaner")
                     .font(.footnote.monospaced())
                     .foregroundStyle(ThemeColors.shared(for: colorScheme).secondaryText)
             }

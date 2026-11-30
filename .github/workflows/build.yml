@@ -33,7 +33,7 @@ jobs:
             build-for-testing
 
       - name: Verify isolated test host identity
-        run: python3 scripts/verify-build-identity.py build-tests/Build/Products/Debug/Onglai.app --configuration Debug
+        run: python3 scripts/verify-build-identity.py build-tests/Build/Products/Debug/AxoCleaner.app --configuration Debug
 
       - name: Test
         run: |
@@ -62,4 +62,4 @@ jobs:
             build
 
       - name: Verify release identity
-        run: python3 scripts/verify-build-identity.py build/Build/Products/Release/Onglai.app --configuration Release
+        run: python3 scripts/verify-build-identity.py build/Build/Products/Release/AxoCleaner.app --configuration Release

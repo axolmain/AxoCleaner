@@ -14,7 +14,7 @@ final class DebugIsolationTests: XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let production = directory.appendingPathComponent("pearcleaner-appstore-fixture")
-        let debug = directory.appendingPathComponent("onglai-debug-appstore-fixture")
+        let debug = directory.appendingPathComponent("axocleaner-debug-appstore-fixture")
         let unrelated = directory.appendingPathComponent("unrelated")
         for url in [production, debug, unrelated] {
             try Data("fixture".utf8).write(to: url)
