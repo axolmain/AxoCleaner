@@ -58,7 +58,7 @@ enum OnglaiUpdateChannel: String {
     case beta
 
     var releasesURL: URL {
-        let base = URL(string: "https://api.github.com/repos/ysya/Onglai/releases")!
+        let base = URL(string: "https://api.github.com/repos/axolmain/Onglai/releases")!
         switch self {
         case .stable: return base.appendingPathComponent("latest")
         case .beta: return base.appending(queryItems: [URLQueryItem(name: "per_page", value: "50")])
@@ -120,7 +120,7 @@ struct OnglaiRelease: Codable, Identifiable, Equatable {
 
     var appcastURL: URL? {
         guard channel != nil else { return nil }
-        return URL(string: "https://github.com/ysya/Onglai/releases/download/\(tagName)/appcast.xml")
+        return URL(string: "https://github.com/axolmain/Onglai/releases/download/\(tagName)/appcast.xml")
     }
 
     enum CodingKeys: String, CodingKey {
