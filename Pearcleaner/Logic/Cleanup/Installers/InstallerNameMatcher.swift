@@ -3,6 +3,8 @@
 //  AxoCleaner
 //
 //  Matches installer file names to installed apps, and compares versions.
+//  Foundation-only: the Sentinel agent compiles this file too (see the
+//  Cleanup group's membership exception in the Xcode project).
 //
 
 import Foundation
@@ -128,9 +130,14 @@ enum InstallerNameMatcher {
         return .orderedSame
     }
 
-    static func relation(installedVersion: String?, installerVersion: String?) -> InstallerMatch.Relation {
-        guard let installedVersion, let installerVersion,
-              let order = compareVersions(installedVersion, installerVersion) else { return .versionUnknown }
-        return order == .orderedAscending ? .installerNewer : .installedSameOrNewer
+    /// File extensions of installer downloads, for quick checks where
+    /// UTType-based classification isn't available (the Sentinel agent).
+    static let installerExtensions: Set<String> = ["dmg", "iso", "pkg", "mpkg", "xip", "zip"]
+
+    /// Whether an installer file name (e.g. in Downloads) names the given app.
+    static func installerName(_ fileName: String, matchesApp appName: String) -> Bool {
+        let ext = (fileName as NSString).pathExtension.lowercased()
+        guard installerExtensions.contains(ext) else { return false }
+        return nameMatches(appKey: appKey(appName), installerTokens: parseInstallerName(fileName).nameTokens)
     }
 }

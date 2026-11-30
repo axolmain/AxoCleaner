@@ -28,4 +28,10 @@ enum AxoCleanerIdentity {
     static let passwordResponse = bundleIdentifier + ".passwordResponse"
     static let watcherStart = watcherNotificationPrefix + ".StartFileWatcher"
     static let watcherStop = watcherNotificationPrefix + ".StopFileWatcher"
+    /// Asks a running Sentinel to re-read which watchers are switched on.
+    static let sentinelReloadSettings = watcherNotificationPrefix + ".ReloadSentinelSettings"
+    /// App setting: Sentinel watches for apps moved to the Trash.
+    static let sentinelTrashSettingKey = "settings.sentinel.enable"
+    /// App setting: Sentinel offers to clear installers after an app is installed.
+    static let sentinelInstallersSettingKey = "settings.sentinel.installers"
 }

@@ -223,6 +223,13 @@
 			);
 			target = C73545EF2D849A1B00A3DC0C /* PearcleanerHelper */;
 		};
+		0A1C00000000000000000003 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Installers/InstallerNameMatcher.swift,
+			);
+			target = C728930E2AFD51EA00C8C1CD /* PearcleanerSentinel */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -243,7 +250,7 @@
 		C7C05FD72E8DA12C006D0476 /* Brew */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Brew; sourceTree = "<group>"; };
 		C7C693E92E9D73DD0081CF25 /* AppsUpdater */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AppsUpdater; sourceTree = "<group>"; };
 		C7C693FC2E9D74D50081CF25 /* AppsUpdaterView */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AppsUpdaterView; sourceTree = "<group>"; };
-		0A1C00000000000000000001 /* Cleanup */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Cleanup; sourceTree = "<group>"; };
+		0A1C00000000000000000001 /* Cleanup */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (0A1C00000000000000000003 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Cleanup; sourceTree = "<group>"; };
 		0A1C00000000000000000002 /* Cleanup */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Cleanup; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 

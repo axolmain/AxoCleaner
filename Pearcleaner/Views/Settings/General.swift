@@ -16,6 +16,7 @@ struct GeneralSettingsTab: View {
     @EnvironmentObject var locations: Locations
     @Environment(\.colorScheme) var colorScheme
     @AppStorage("settings.sentinel.enable") private var sentinel: Bool = false
+    @AppStorage("settings.sentinel.installers") private var sentinelInstallers: Bool = false
     @AppStorage("settings.general.brew") private var brew: Bool = false
     @AppStorage("settings.general.oneshot") private var oneShotMode: Bool = false
     @AppStorage("settings.general.confirmAlert") private var confirmAlert: Bool = false
@@ -309,12 +310,31 @@ struct GeneralSettingsTab: View {
                         Toggle(isOn: $sentinel, label: {
                         })
                         .toggleStyle(SettingsToggle())
-                        .onChange(of: sentinel) { newValue in
-                            if newValue {
-                                launchctl(load: true)
-                            } else {
-                                launchctl(load: false)
-                            }
+                        .onChange(of: sentinel) { _ in
+                            SentinelRegistration.sync()
+                        }
+
+                    }
+                    .padding(5)
+
+                    HStack(spacing: 0) {
+                        Image(systemName: sentinelInstallers ? "shippingbox.and.arrow.backward" : "shippingbox")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 15, height: 15)
+                            .padding(.trailing)
+                            .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
+                        Text("Offer to clear installers after installing an app")
+                            .font(.callout)
+                            .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
+                        InfoButton(text: String(localized: "When a new app appears in Applications and a matching disk image or installer is still in Downloads or Desktop, Onglai opens the Installers page with it highlighted."))
+                        Spacer()
+
+                        Toggle(isOn: $sentinelInstallers, label: {
+                        })
+                        .toggleStyle(SettingsToggle())
+                        .onChange(of: sentinelInstallers) { _ in
+                            SentinelRegistration.sync()
                         }
 
                     }

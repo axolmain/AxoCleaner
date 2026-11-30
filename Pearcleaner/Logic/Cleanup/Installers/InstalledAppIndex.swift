@@ -77,7 +77,7 @@ struct InstalledAppIndex: Sendable {
             bundleIdentifier: app.bundleIdentifier,
             installedVersion: app.version,
             installerVersion: parsed.version,
-            relation: InstallerNameMatcher.relation(installedVersion: app.version, installerVersion: parsed.version),
+            relation: InstallerMatch.Relation.between(installedVersion: app.version, installerVersion: parsed.version),
             verifiedByBundleID: false
         )
     }
@@ -93,7 +93,7 @@ struct InstalledAppIndex: Sendable {
                 bundleIdentifier: identifier,
                 installedVersion: app.version,
                 installerVersion: bundled.version,
-                relation: InstallerNameMatcher.relation(installedVersion: app.version, installerVersion: bundled.version),
+                relation: InstallerMatch.Relation.between(installedVersion: app.version, installerVersion: bundled.version),
                 verifiedByBundleID: true
             )
         }

@@ -74,16 +74,23 @@ final class InstallerSweeperTests: XCTestCase {
         XCTAssertFalse(matches("Go", "Go-1.22.pkg"))
     }
 
+    func testSentinelQuickMatch() {
+        XCTAssertTrue(InstallerNameMatcher.installerName("Firefox 120.0.dmg", matchesApp: "Firefox"))
+        XCTAssertTrue(InstallerNameMatcher.installerName("VisualStudioCode.zip", matchesApp: "Visual Studio Code"))
+        XCTAssertFalse(InstallerNameMatcher.installerName("Firefox notes.txt", matchesApp: "Firefox"))
+        XCTAssertFalse(InstallerNameMatcher.installerName("Codex.dmg", matchesApp: "Code"))
+    }
+
     func testVersionComparison() {
         XCTAssertEqual(InstallerNameMatcher.compareVersions("1.2", "1.2.0"), .orderedSame)
         XCTAssertEqual(InstallerNameMatcher.compareVersions("1.10", "1.9"), .orderedDescending)
         XCTAssertEqual(InstallerNameMatcher.compareVersions("4.41.105 (Build 7)", "4.41.106"), .orderedAscending)
         XCTAssertNil(InstallerNameMatcher.compareVersions("beta", "1.0"))
 
-        XCTAssertEqual(InstallerNameMatcher.relation(installedVersion: "121.0", installerVersion: "120.0.1"), .installedSameOrNewer)
-        XCTAssertEqual(InstallerNameMatcher.relation(installedVersion: "120.0.1", installerVersion: "120.0.1"), .installedSameOrNewer)
-        XCTAssertEqual(InstallerNameMatcher.relation(installedVersion: "119", installerVersion: "120.0.1"), .installerNewer)
-        XCTAssertEqual(InstallerNameMatcher.relation(installedVersion: "121.0", installerVersion: nil), .versionUnknown)
+        XCTAssertEqual(InstallerMatch.Relation.between(installedVersion: "121.0", installerVersion: "120.0.1"), .installedSameOrNewer)
+        XCTAssertEqual(InstallerMatch.Relation.between(installedVersion: "120.0.1", installerVersion: "120.0.1"), .installedSameOrNewer)
+        XCTAssertEqual(InstallerMatch.Relation.between(installedVersion: "119", installerVersion: "120.0.1"), .installerNewer)
+        XCTAssertEqual(InstallerMatch.Relation.between(installedVersion: "121.0", installerVersion: nil), .versionUnknown)
     }
 
     func testIndexPrefersLongestNameAndComparesVersions() {

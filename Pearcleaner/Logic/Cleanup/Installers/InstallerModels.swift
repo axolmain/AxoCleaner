@@ -54,6 +54,12 @@ struct InstallerMatch: Equatable, Sendable {
         case installerNewer = "installer_newer"
         /// The names match, but at least one version is unknown.
         case versionUnknown = "version_unknown"
+
+        static func between(installedVersion: String?, installerVersion: String?) -> Relation {
+            guard let installedVersion, let installerVersion,
+                  let order = InstallerNameMatcher.compareVersions(installedVersion, installerVersion) else { return .versionUnknown }
+            return order == .orderedAscending ? .installerNewer : .installedSameOrNewer
+        }
     }
 
     let appName: String

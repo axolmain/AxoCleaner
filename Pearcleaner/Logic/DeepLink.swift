@@ -41,8 +41,10 @@ class DeeplinkManager {
         static let orphanedPaths = "orphanedPaths"
         static let refreshAppsList = "refreshAppsList"
         static let resetSettings = "resetSettings"
+        static let installers = "installers"
 
         static let allActions = [
+            installers,
             openPearcleaner,
             openSettings,
             openPermissions,
@@ -249,6 +251,13 @@ class DeeplinkManager {
             break
         case DeepLinkActions.appLipo:
             appState.currentPage = .lipo
+            break
+        case DeepLinkActions.installers:
+            // Sent by Sentinel after an app is installed: highlight its installers.
+            let model = InstallerSweepModel.shared
+            model.highlightedAppPath = queryItems.first(where: { $0.name == "app" })?.value
+            appState.currentPage = .installers
+            model.scan()
             break
         case DeepLinkActions.checkUpdates:
             openAppSettingsWindow(tab: .update, updater: updater)
