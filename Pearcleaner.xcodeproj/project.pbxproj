@@ -243,6 +243,8 @@
 		C7C05FD72E8DA12C006D0476 /* Brew */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Brew; sourceTree = "<group>"; };
 		C7C693E92E9D73DD0081CF25 /* AppsUpdater */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AppsUpdater; sourceTree = "<group>"; };
 		C7C693FC2E9D74D50081CF25 /* AppsUpdaterView */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AppsUpdaterView; sourceTree = "<group>"; };
+		0A1C00000000000000000001 /* Cleanup */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Cleanup; sourceTree = "<group>"; };
+		0A1C00000000000000000002 /* Cleanup */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Cleanup; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -318,6 +320,7 @@
 				C7F539372AF60865007DF1B2 /* Utilities.swift */,
 				C7C693E92E9D73DD0081CF25 /* AppsUpdater */,
 				C7923DCC2E90807F005C5632 /* Brew */,
+				0A1C00000000000000000001 /* Cleanup */,
 				C783F8FD2E903707003450E7 /* FileSearch */,
 				C783F9492E903B53003450E7 /* PKG */,
 				C71B87562EF49C58009C5B07 /* TCC */,
@@ -411,6 +414,7 @@
 				C7C693FC2E9D74D50081CF25 /* AppsUpdaterView */,
 				C74649EE2E4800BB002D1C63 /* AppsView */,
 				C7C05FD72E8DA12C006D0476 /* Brew */,
+				0A1C00000000000000000002 /* Cleanup */,
 				C71DC3392EAAAFF000503474 /* Components */,
 				C76073F32E3C1C2C003957A7 /* FilesView */,
 				C74649E62E48000C002D1C63 /* LipoView */,
@@ -531,6 +535,8 @@
 				C7C05FD72E8DA12C006D0476 /* Brew */,
 				C7C693E92E9D73DD0081CF25 /* AppsUpdater */,
 				C7C693FC2E9D74D50081CF25 /* AppsUpdaterView */,
+				0A1C00000000000000000001 /* Cleanup */,
+				0A1C00000000000000000002 /* Cleanup */,
 			);
 			name = Pearcleaner;
 			packageProductDependencies = (

@@ -28,6 +28,8 @@ func fileSystemItemMayExist(at url: URL) -> Bool {
 struct TrashResult {
     let moved: Set<URL>
     let failed: Set<URL>
+    /// The timestamped folder in ~/.Trash that holds the moved items, when anything moved.
+    var trashGroup: URL? = nil
 
     var succeeded: Bool { !moved.isEmpty && failed.isEmpty }
 
@@ -205,8 +207,9 @@ class FileManagerUndo {
         // Combine folder creation and file moves
         let finalCommands = "\(createFolderCommand)\(separator)\(mvCommands)"
         _ = executeFileCommands(finalCommands, requiresPrivileges: requiresPrivileges)
-        let result = TrashResult.confirmed(requested: urls, filePairs: tempFilePairs)
+        var result = TrashResult.confirmed(requested: urls, filePairs: tempFilePairs)
         let filePairs = tempFilePairs.filter { result.moved.contains($0.originalURL) }
+        if !filePairs.isEmpty { result.trashGroup = bundleFolderURL }
 
         if !filePairs.isEmpty {
             updateOnMain { [self] in
