@@ -77,3 +77,15 @@
 4. **Pre-selection:** only files verified as already installed.
 5. **Sentinel watcher on `/Applications`:** included in the first version.
 6. **Old installers:** flag anything older than **30 days**, even if it can't be matched to an installed app.
+
+## 4. Implementation notes (first version)
+
+Code: `Pearcleaner/Logic/Cleanup/Installers/`, `Pearcleaner/Views/Cleanup/`, tests in `PearcleanerTests/InstallerSweeperTests.swift`.
+
+Where it differs from §2:
+- **Filesystem walk, not Spotlight.** Each folder is walked up to 3 levels deep, and file types come from each file's extension via UTType. Spotlight would add a dependency on indexing and still needs a fallback, so it's left as a possible speed-up.
+- **Only read-only distribution formats count.** Sparse images and sparse bundles are disk images too, but people keep their own data in them, so they're never offered.
+- **Bundle-style `.pkg` folders** are offered as a single item.
+- **Package contents aren't inspected yet.** A `.pkg` is matched by file name only. Reading `PackageInfo`/`Distribution` is follow-up work.
+- **"Already installed" uses its own app index** (`InstalledAppIndex`), which reads Info.plists from the Applications folders and the folders set in Settings → Folders. This keeps the CLI and Sentinel independent of the app list UI.
+- **Sentinel is opt-in** (Settings → General, off by default). It watches `/Applications` and `~/Applications`, waits 10 s for a copy to finish, checks Downloads and Desktop (top level only) for a matching installer, and only then opens `axocleaner://installers?app=<path>`. Each installer triggers at most once per Sentinel session. Sentinel now stays registered while either of its two watchers is on.
