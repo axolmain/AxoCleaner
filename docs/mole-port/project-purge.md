@@ -76,3 +76,12 @@
 5. **Activity window:** 7 days by default, configurable in settings.
 6. **In-use checks:** both the running-process check and the LaunchAgent check ship in the first version.
 7. **Global Xcode `DerivedData`:** stays in the existing Xcode entry of the dev cleaner, not in Projects.
+
+## 4. Implementation notes (first version)
+
+- **Code:** `Pearcleaner/Logic/Cleanup/Projects/` (rules, inspection, git gate, in-use checks, policy, scanner, `ong purge`). UI: `Pearcleaner/Views/Cleanup/ProjectArtifactsView.swift`, reached from the Developer page's environment menu as "Project Build Folders". Tests: `PearcleanerTests/ProjectPurgeTests.swift`.
+- **Ecosystem table:** Swift data in `ProjectArtifactRules.swift` for now, not a remotely refreshed JSON file. Moving it to a rules file is a later step.
+- **Marker files are always required**, inside git too. Inside a repository, git must also report the folder as ignored and untracked. This is stricter than decision 2.
+- **Key-file check** covers build output only. Dependency folders (`node_modules`, virtualenvs, `vendor`, `Pods`, `deps`) routinely ship test certificates, so they're excluded.
+- **Running-project check** ignores interactive shells (zsh, bash, fish and so on), since a terminal sitting in a project folder isn't the project running. Open files and executables inside a folder always count, shells included.
+- **`ong purge`** lists by default. `--yes` moves only items that are deletable, inactive and not in cloud storage, after a fresh activity and in-use check. Output goes to stdout and progress to stderr.

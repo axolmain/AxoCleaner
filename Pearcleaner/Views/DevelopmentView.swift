@@ -69,7 +69,9 @@ struct EnvironmentCleanerView: View {
             GlobalConsoleManager.shared.appendOutput("✓ Refreshed development paths\n", source: CurrentPage.development.title)
 
             // Update selected environment to its refreshed version
-            if let selected = appState.selectedEnvironment {
+            if let selected = appState.selectedEnvironment, selected.name == ProjectArtifactsView.environmentName {
+                // Project build folders aren't a path list; keep the selection.
+            } else if let selected = appState.selectedEnvironment {
                 if let updated = paths.first(where: { $0.name == selected.name }) {
                     appState.selectedEnvironment = updated
                 } else {
@@ -114,8 +116,15 @@ struct EnvironmentCleanerView: View {
         return 0
     }
 
+    private var isProjectsSelected: Bool {
+        appState.selectedEnvironment?.name == ProjectArtifactsView.environmentName
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+          if isProjectsSelected {
+            ProjectArtifactsView()
+          } else {
 
             UtilitySearchField(prompt: "Search Developer Files", text: $searchText)
                 .padding(.top, 5)
@@ -252,12 +261,13 @@ struct EnvironmentCleanerView: View {
             } else {
                 UtilityPageStatus(title: "No developer files found", systemImage: "folder")
             }
+          }
 
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.horizontal, 20)
         .safeAreaInset(edge: .bottom) {
-            if !selectedPaths.isEmpty {
+            if !selectedPaths.isEmpty && !isProjectsSelected {
                 // Show selection toolbar only when items are selected
                 if let selectedEnvironment = appState.selectedEnvironment, !selectedEnvironment.paths.isEmpty {
                     HStack {
@@ -399,6 +409,16 @@ struct EnvironmentCleanerView: View {
                             }
                         }
                     }
+
+                    Divider()
+
+                    Button {
+                        appState.selectedEnvironment = PathEnv(name: ProjectArtifactsView.environmentName, paths: [])
+                        selectedPaths.removeAll()
+                    } label: {
+                        Text(ProjectArtifactsView.environmentName)
+                            .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
+                    }
                 } label: {
                     Label(appState.selectedEnvironment?.name ?? "Select Environment", systemImage: "list.bullet")
                 }
@@ -406,7 +426,11 @@ struct EnvironmentCleanerView: View {
                 .menuIndicator(.hidden)
 
                 Button {
-                    refreshPaths()
+                    if isProjectsSelected {
+                        NotificationCenter.default.post(name: ProjectArtifactsView.refreshNotification, object: nil)
+                    } else {
+                        refreshPaths()
+                    }
                 } label: {
                     Label("Refresh", systemImage: "arrow.counterclockwise")
                 }
