@@ -120,7 +120,7 @@ final class InstallerSweepModel: ObservableObject {
         guard !chosen.isEmpty else { return }
         GlobalConsoleManager.shared.appendOutput("Moving \(chosen.count) installer file(s) to Trash...\n", source: source)
         Task.detached(priority: .userInitiated) {
-            let outcome = CleanupTrash.moveToTrash(chosen.map { ($0.url, $0.identity) }, groupName: InstallerSweeper.trashGroupName)
+            let outcome = CleanupTrash.moveToTrash(chosen.map { ($0.url, $0.identity) }, kind: .installerFile, groupName: InstallerSweeper.trashGroupName)
             await MainActor.run {
                 self.report(outcome)
                 self.lastTrashGroup = outcome.trashGroup ?? self.lastTrashGroup
@@ -142,6 +142,9 @@ final class InstallerSweepModel: ObservableObject {
         }
         for url in outcome.failed {
             GlobalConsoleManager.shared.appendOutput("⚠️ Couldn't move \(url.lastPathComponent) to Trash\n", source: source)
+        }
+        for url in outcome.protected {
+            GlobalConsoleManager.shared.appendOutput("⚠️ Refused \(url.lastPathComponent): protected location\n", source: source)
         }
         if !outcome.changed.isEmpty || !outcome.failed.isEmpty {
             showCustomAlert(

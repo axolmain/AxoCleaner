@@ -304,6 +304,7 @@ enum ProjectArtifactScanner {
         )
 
         var facts = ProjectArtifactFacts()
+        facts.protectedLocation = CleanupSafety.isProtected(candidate.url, kind: .projectBuildFolder)
         facts.git = candidate.repositoryRoot == nil ? nil : (git ?? .unknown("git gave no answer"))
         facts.inspectionComplete = inspection.isComplete
         facts.hasNestedRepository = inspection.hasNestedRepository

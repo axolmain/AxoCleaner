@@ -47,7 +47,9 @@ DEBUG_APP = DERIVED / "Build" / "Products" / "Debug" / APP_NAME
 RELEASE_APP = DERIVED_RELEASE / "Build" / "Products" / "Release" / APP_NAME
 
 # Commands that only read. Anything else is refused by run_cli().
-READ_ONLY_COMMANDS = {"--help", "help", "list", "list-orphaned"}
+READ_ONLY_COMMANDS = {"--help", "help", "list", "list-orphaned", "installers", "purge"}
+# Flags that would make a listed command move files. Refused by run_cli().
+WRITE_FLAGS = {"--yes", "-y"}
 
 # A commit that touches only these needs no build or test run.
 DOCS_ONLY_SUFFIXES = (".md",)
@@ -250,6 +252,8 @@ def run_cli(home, args, timeout=120):
     """Run the built app's command line inside the fake home. Read-only only."""
     if not args or args[0] not in READ_ONLY_COMMANDS:
         raise SystemExit(f"refusing to run {args!r}: only {sorted(READ_ONLY_COMMANDS)} are allowed in the sandbox")
+    if WRITE_FLAGS & set(args):
+        raise SystemExit(f"refusing to run {args!r}: {sorted(WRITE_FLAGS)} would move files")
     if not str(home).startswith(os.path.realpath(tempfile.gettempdir())):
         raise SystemExit(f"refusing to use {home} as a sandbox home: it is not under the temp directory")
     env = dict(os.environ, CFFIXED_USER_HOME=str(home), LLVM_PROFILE_FILE=str(STATE / "e2e.profraw"))
@@ -312,6 +316,62 @@ def scenario_installed_app_data_not_orphaned(home):
     return code == 0 and f"{SUPPORT}/com.example.owner" not in found, f"exit {code}, found {sorted(found)}"
 
 
+def json_report(output):
+    """The JSON object a command printed, ignoring progress lines around it."""
+    start, end = output.find("{"), output.rfind("}")
+    try:
+        return json.loads(output[start:end + 1]) if start >= 0 else None
+    except ValueError:
+        return None
+
+
+def items_in_home(report, home):
+    """{path relative to the fake home: item} for reported items inside it."""
+    found = {}
+    for item in (report or {}).get("items", []):
+        real = os.path.realpath(item.get("path", ""))
+        if real.startswith(str(home) + "/"):
+            found[os.path.relpath(real, home)] = item
+    return found
+
+
+def scenario_installers_listed(home):
+    downloads = home / "Downloads"
+    downloads.mkdir()
+    for name in ("Example Owner 1.0.dmg", "Example Owner 2.0.dmg", "Holiday Photos.pdf"):
+        (downloads / name).write_bytes(b"fixture")
+    code, output = run_cli(home, ["installers", "--json"])
+    found = items_in_home(json_report(output), home)
+    same = found.get("Downloads/Example Owner 1.0.dmg", {})
+    newer = found.get("Downloads/Example Owner 2.0.dmg", {})
+    ok = ((same.get("installed_match") or {}).get("relation") == "installed_same_or_newer"
+          and (newer.get("installed_match") or {}).get("relation") == "installer_newer"
+          and not newer.get("preselected")
+          and "Downloads/Holiday Photos.pdf" not in found)
+    return ok, f"exit {code}, found {sorted(found)}"
+
+
+def scenario_purge_build_folders(home):
+    # One project under Documents (a user-content folder, so this exercises the
+    # safety net's exception) and a folder that only looks like build output.
+    project = home / "Documents" / "GitHub" / "web"
+    (project / "node_modules" / "left-pad").mkdir(parents=True)
+    (project / "package.json").write_text('{"name": "web"}\n')
+    (project / "package-lock.json").write_text("{}\n")
+    (project / "node_modules" / ".package-lock.json").write_text("{}\n")
+    (project / "node_modules" / "left-pad" / "index.js").write_text("module.exports = 1\n")
+    notes = home / "Documents" / "GitHub" / "notes" / "build"
+    notes.mkdir(parents=True)
+    (notes / "chapter.md").write_text("mine\n")
+    code, output = run_cli(home, ["purge", "--json", "--path", str(home / "Documents" / "GitHub")])
+    found = items_in_home(json_report(output), home)
+    listed = found.get("Documents/GitHub/web/node_modules", {})
+    stray = found.get("Documents/GitHub/notes/build")
+    ok = (listed.get("status") == "deletable" and not listed.get("selected")  # just created, so recent
+          and (stray is None or stray.get("status") != "deletable"))
+    return ok, f"exit {code}, found {[(path, item.get('status')) for path, item in sorted(found.items())]}"
+
+
 # name, feature, function. The verify skill's table lists these by feature.
 SCENARIOS = [
     ("cli-help", "CLI: help", scenario_help),
@@ -319,6 +379,8 @@ SCENARIOS = [
     ("cli-orphan-listed", "CLI: list-orphaned", scenario_orphan_listed),
     ("cli-apple-data-never-orphaned", "CLI: list-orphaned", scenario_apple_data_never_orphaned),
     ("cli-installed-app-data-not-orphaned", "CLI: list-orphaned", scenario_installed_app_data_not_orphaned),
+    ("cli-installers-listed", "CLI: installers", scenario_installers_listed),
+    ("cli-purge-build-folders", "CLI: purge", scenario_purge_build_folders),
 ]
 
 

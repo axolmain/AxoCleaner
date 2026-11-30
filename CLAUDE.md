@@ -17,7 +17,7 @@ Use the `verify` skill before committing code or calling a change done. It expla
 
 - This app deletes files, sometimes as root. Never run `remove-orphaned`, `uninstall` or `uninstall-all` to try something out. Tests build their own folders under the temp directory and never touch the real home folder.
 - What a scan could not read is not gone. A list of apps, packages or owners that may be incomplete must never be the reason something is offered for deletion: fail closed and say what could not be read.
-- Every path that offers or performs a deletion goes through `Locations.isProtectedFromDeletion` and `DeletionSafetyPolicy`.
+- Every path that offers or performs a deletion goes through `Locations.isProtectedFromDeletion` and `DeletionSafetyPolicy`. The cleanup features (installer sweeper, project build-folder purge) use `isProtectedFromDeletion(_:cleanup:)`, whose only exception lets a confirmed installer file or project build folder inside the user-content folders through; keep that exception that narrow.
 - Do not add callers of the privileged helper's `runCommand` that pass text built from file names, URLs or user input.
 - The repository is public. Commit as `axolmain <85575775+axolmain@users.noreply.github.com>` (set in the repo's git config), and keep real names, personal emails, signing team IDs and local paths out of commits.
 - The license is Apache 2.0 with the Commons Clause. Do not copy code, scripts or data lists from GPL projects such as Mole. Their ideas are fine to reimplement.

@@ -271,6 +271,7 @@ struct ProjectArtifactsView: View {
             let check = ProjectArtifactScanner.recheck(items, activityDays: days)
             let outcome = CleanupTrash.moveToTrash(
                 check.keep.compactMap { item in item.identity.map { (item.candidate.url, $0) } },
+                kind: .projectBuildFolder,
                 groupName: "Projects"
             )
             let movedPaths = Set(outcome.moved.map(\.path))
@@ -278,6 +279,7 @@ struct ProjectArtifactsView: View {
             let skipped = check.dropped.map { "Skipped \(ProjectArtifactScanner.abbreviate($0.item.candidate.url.path)): \($0.reason)" }
                 + outcome.changed.map { "Skipped \(ProjectArtifactScanner.abbreviate($0.path)): changed since the scan" }
                 + outcome.failed.map { "Couldn't move \(ProjectArtifactScanner.abbreviate($0.path)) to the Trash" }
+                + outcome.protected.map { "Refused \(ProjectArtifactScanner.abbreviate($0.path)): protected location" }
             await MainActor.run {
                 isTrashing = false
                 if let group = outcome.trashGroup {

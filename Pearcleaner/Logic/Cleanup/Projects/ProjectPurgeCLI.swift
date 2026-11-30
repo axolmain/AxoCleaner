@@ -44,14 +44,15 @@ extension PearCLI {
                 skipped += check.dropped.map { ($0.item.candidate.url.path, $0.reason) }
                 let outcome = CleanupTrash.moveToTrash(
                     check.keep.compactMap { item in item.identity.map { (item.candidate.url, $0) } },
-                    groupName: "Projects", isCLI: true
+                    kind: .projectBuildFolder, groupName: "Projects", isCLI: true
                 )
                 trashed = outcome.moved
                 trashGroup = outcome.trashGroup
                 skipped += outcome.changed.map { ($0.path, "changed since the scan") }
                 skipped += outcome.missing.map { ($0.path, "no longer exists") }
                 skipped += outcome.failed.map { ($0.path, "couldn't be moved to the Trash") }
-                failed = !outcome.failed.isEmpty
+                skipped += outcome.protected.map { ($0.path, "refused: protected location") }
+                failed = !outcome.failed.isEmpty || !outcome.protected.isEmpty
             }
 
             if json {

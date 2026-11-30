@@ -57,14 +57,15 @@
    - Cache results by file identity (device, inode, modified time).
 3. **Move to Trash with undo** using `FileManagerUndo.deleteFilesWithResult` (`Pearcleaner/Logic/UndoManager.swift:120`). Files go into one named group in the Trash (for example "Installers_<timestamp>") and appear in `DeleteHistoryView`.
    - **No change needed to undo history.** `UndoHistoryRecord.appName` already stores any group name. File Search, Homebrew and PKG deletions use it the same way.
-4. **No exception needed in the deletion-safety rules.**
-   - `Locations.isProtectedFromDeletion` (`Pearcleaner/Logic/Locations.swift:289`) runs only in the scans that find an app's files (`AppPathsFetch`, `ReversePathsFetch`), so it won't affect a separate installer scan.
-   - `FileManagerUndo.validatePath` blocks only exact system roots, `$HOME` and the configured app folders, so files in Downloads can already be trashed. File Search does this today.
+4. **A narrow exception in the deletion safety net.** The project rule is that every deletion goes through `Locations.isProtectedFromDeletion` and `DeletionSafetyPolicy`, and that check blocks everything inside the user-content folders, where installers live.
+   - `Locations.isProtectedFromDeletion(_:cleanup:)` keeps protected roots and Apple data protected everywhere. Inside the user-content folders it lets through only an item confirmed from the file system to be the kind the feature handles: a regular installer file (zips only if they hold an installer), or a bundle-style `.pkg`. Symlinks never pass.
+   - Both the scan (what's offered) and `CleanupTrash.moveToTrash` (what's moved) apply it.
+   - Installers that can't be matched to an installed app still qualify: matching only decides what's ticked for you.
 5. **Lock each file's identity before deleting (new shared helper).** At confirmation, record device, inode, modified time and size. Just before trashing, re-read them and skip anything that changed. Project purge needs the same check, so it belongs in shared code rather than in either feature.
 6. **Sentinel watcher on `/Applications` (first version).**
    - Sentinel (`PearcleanerSentinel/`, LaunchAgent `com.axolmain.AxoCleaner.Sentinel`) currently watches only `~/.Trash` for app bundles.
    - Add a watcher that spots a new app in `/Applications` whose bundle ID matches an installer we found, then posts a notification offering to trash that installer.
-7. **CLI:** `ong installers [--dry-run] [--json] [--installed-only] [--yes]`.
+7. **CLI:** `axoclean installers [--dry-run] [--json] [--installed-only] [--yes]`.
    - JSON fields: path, size, kind, source folder, downloaded-from URL, installed match, age, and scan status.
    - Report an incomplete scan as a status field instead of exiting 0 without saying so.
 8. **Ideas we're keeping:** one time budget for the whole scan, discarding partial results, tolerating permission errors but not other errors, not following symlinks inside the scan folders, the identity lock, and a dry run.

@@ -307,4 +307,44 @@ class Locations: ObservableObject {
             entitlementIdentifiers: entitlementIdentifiers
         )
     }
+
+    // The same safety net for the cleanup features. The one exception is
+    // inside the user-content folders: only an item of the exact kind the
+    // feature handles (an installer file, a project build folder) may pass,
+    // re-checked here from the file system. Everything else there stays
+    // protected, and protected roots and Apple data stay protected everywhere.
+    func isProtectedFromDeletion(_ url: URL, cleanup kind: CleanupDeletionKind) -> Bool {
+        let path = url.standardizedFileURL.path
+        if protectedRoots.contains(path) { return true }
+        if DeletionSafetyPolicy.isProtected(url) { return true }
+        guard Locations.userContentRoots.contains(where: { path.hasPrefix($0 + "/") }) else { return false }
+        return !Locations.isCleanupException(url, kind: kind)
+    }
+
+    static func isCleanupException(_ url: URL, kind: CleanupDeletionKind) -> Bool {
+        var info = stat()
+        guard lstat(url.path, &info) == 0 else { return false }
+        let type = info.st_mode & S_IFMT
+        let name = url.lastPathComponent
+        switch kind {
+        case .installerFile:
+            guard let installerKind = InstallerKind.classify(fileName: name) else { return false }
+            if type == S_IFDIR { return installerKind == .package } // bundle-style .pkg
+            guard type == S_IFREG else { return false }
+            return installerKind != .zip || InstallerZipInspector.isInstallerArchive(at: url)
+        case .projectBuildFolder:
+            guard type == S_IFDIR else { return false }
+            if ProjectArtifactRules.folderNames.contains(name) { return true }
+            // The rebuildable children of a SwiftPM scratch folder, never its dependency checkouts.
+            let parent = url.deletingLastPathComponent().lastPathComponent
+            return ProjectArtifactRules.rules(named: parent).contains { $0.special == .swiftPMScratch }
+                && !ProjectArtifactRules.swiftPMDependencyChildren.contains(name)
+        }
+    }
+}
+
+/// What a cleanup feature is about to offer or move to the Trash.
+enum CleanupDeletionKind {
+    case installerFile
+    case projectBuildFolder
 }

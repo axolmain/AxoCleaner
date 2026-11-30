@@ -30,9 +30,9 @@ struct SentinelSettings {
     /// watcher is on; if neither key can be read, keep the original behaviour
     /// (watch the Trash).
     static func load() -> SentinelSettings {
-        let defaults = UserDefaults(suiteName: OnglaiIdentity.bundleIdentifier)
-        let installers = defaults?.object(forKey: OnglaiIdentity.sentinelInstallersSettingKey) as? Bool
-        let trash = defaults?.object(forKey: OnglaiIdentity.sentinelTrashSettingKey) as? Bool
+        let defaults = UserDefaults(suiteName: AxoCleanerIdentity.bundleIdentifier)
+        let installers = defaults?.object(forKey: AxoCleanerIdentity.sentinelInstallersSettingKey) as? Bool
+        let trash = defaults?.object(forKey: AxoCleanerIdentity.sentinelTrashSettingKey) as? Bool
         return SentinelSettings(watchTrash: trash ?? (installers == nil), watchInstallers: installers ?? false)
     }
 }
@@ -79,7 +79,7 @@ func setupNotificationListener() {
         logger.debug("Received stop notification")
         stopGlobalFileWatcher()
     }
-    notificationCenter.addObserver(forName: Notification.Name(OnglaiIdentity.sentinelReloadSettings), object: nil, queue: nil) { _ in
+    notificationCenter.addObserver(forName: Notification.Name(AxoCleanerIdentity.sentinelReloadSettings), object: nil, queue: nil) { _ in
         logger.debug("Received settings reload")
         applySettings()
     }
@@ -140,7 +140,7 @@ func scheduleInstallerCheck(for app: URL) {
 func checkForLeftoverInstallers(app: URL) {
     guard FileManager.default.fileExists(atPath: app.path),
           !FileManager.default.isInTrash(app),
-          Bundle(url: app)?.bundleIdentifier != OnglaiIdentity.bundleIdentifier else { return }
+          Bundle(url: app)?.bundleIdentifier != AxoCleanerIdentity.bundleIdentifier else { return }
     let appName = app.deletingPathExtension().lastPathComponent
     let home = FileManager.default.homeDirectoryForCurrentUser
     let folders = [home.appendingPathComponent("Downloads"), home.appendingPathComponent("Desktop")]
@@ -158,7 +158,7 @@ func checkForLeftoverInstallers(app: URL) {
     offeredInstallers.formUnion(matches)
 
     var components = URLComponents()
-    components.scheme = OnglaiIdentity.urlScheme
+    components.scheme = AxoCleanerIdentity.urlScheme
     components.host = "installers"
     components.queryItems = [URLQueryItem(name: "app", value: app.path)]
     guard let deepLink = components.url else { return }

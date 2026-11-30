@@ -158,6 +158,8 @@ enum InstallerSweeper {
         // Online-only files take no local space, and reading them would download them.
         if CleanupFileSystem.isDataless(url) { return nil }
         if kind == .zip, deadline.isExpired || !InstallerZipInspector.isInstallerArchive(at: url) { return nil }
+        // Never offer what the deletion safety net would refuse.
+        if CleanupSafety.isProtected(url, kind: .installerFile) { return nil }
         guard let identity = FileIdentity.capture(url) else { return nil }
 
         let size: Int64

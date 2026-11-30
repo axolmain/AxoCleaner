@@ -39,7 +39,7 @@ extension PearCLI {
             var outcome: CleanupTrashOutcome?
             if yes && !dryRun && !chosen.isEmpty {
                 outcome = CleanupTrash.moveToTrash(
-                    chosen.map { ($0.url, $0.identity) }, groupName: InstallerSweeper.trashGroupName, isCLI: true)
+                    chosen.map { ($0.url, $0.identity) }, kind: .installerFile, groupName: InstallerSweeper.trashGroupName, isCLI: true)
             }
 
             if json {
@@ -48,7 +48,7 @@ extension PearCLI {
                 printText(items: items, chosen: Set(chosen.map(\.id)), status: result.status, outcome: outcome, now: now)
             }
 
-            let failed = (outcome?.failed.count ?? 0) + (outcome?.changed.count ?? 0)
+            let failed = (outcome?.failed.count ?? 0) + (outcome?.changed.count ?? 0) + (outcome?.protected.count ?? 0)
             if !result.status.isComplete || failed > 0 {
                 throw ExitCode.failure
             }
@@ -74,6 +74,7 @@ extension PearCLI {
                 for url in outcome.changed { print("Skipped (changed since scan): \(url.path)") }
                 for url in outcome.missing { print("Skipped (no longer there): \(url.path)") }
                 for url in outcome.failed { print("Failed: \(url.path)") }
+                for url in outcome.protected { print("Refused (protected location): \(url.path)") }
             } else if yes && dryRun {
                 print("Dry run: nothing was moved.")
             } else if !yes {
@@ -106,6 +107,7 @@ extension PearCLI {
                 let changed: [String]
                 let missing: [String]
                 let failed: [String]
+                let protected: [String]
             }
             struct Report: Encodable {
                 let scan_status: String
@@ -136,7 +138,7 @@ extension PearCLI {
                 },
                 result: Nullable(outcome.map {
                     Moved(moved: $0.moved.map(\.path), changed: $0.changed.map(\.path),
-                          missing: $0.missing.map(\.path), failed: $0.failed.map(\.path))
+                          missing: $0.missing.map(\.path), failed: $0.failed.map(\.path), protected: $0.protected.map(\.path))
                 })
             )
             let encoder = JSONEncoder()

@@ -34,6 +34,8 @@ enum ProjectArtifactVerdict: Equatable, Sendable {
 
 /// Everything the scanner learned about one candidate.
 struct ProjectArtifactFacts: Equatable, Sendable {
+    /// Refused by the deletion safety net (Locations.isProtectedFromDeletion / DeletionSafetyPolicy).
+    var protectedLocation = false
     var markersSatisfied = true
     /// Nil when the folder isn't inside a git repository.
     var git: ProjectGitVerdict?
@@ -48,6 +50,7 @@ struct ProjectArtifactFacts: Equatable, Sendable {
 
 enum ProjectArtifactPolicy {
     static func evaluate(_ facts: ProjectArtifactFacts) -> ProjectArtifactVerdict {
+        if facts.protectedLocation { return .protected("protected location") }
         guard facts.markersSatisfied else { return .protected("missing its project file") }
 
         switch facts.git {

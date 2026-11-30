@@ -58,13 +58,14 @@
 - **Our own ecosystem table** of build folders, marker files and reinstall conditions, kept as data (like `updater-rules.json`) so it can be updated without code changes.
 - **Measure real disk usage** by summing `totalFileAllocatedSizeKey`, or later `getattrlistbulk`, and counting hard links once. `calculateDirectorySize` (`Pearcleaner/Views/DevelopmentView.swift:861`) can become the shared helper.
 - **Move to Trash with undo** using `FileManagerUndo.deleteFiles(at:bundleName:)` (`Pearcleaner/Logic/UndoManager.swift:99`), as `DevelopmentView` already does. Trashing on the same volume is a rename, so it's fast. Add an "empty these from Trash now" action that permanently deletes only that group's folder in the Trash.
+- **Deletion safety net:** every candidate goes through `Locations.isProtectedFromDeletion(_:cleanup: .projectBuildFolder)` and `DeletionSafetyPolicy`, at scan time and again just before moving. Inside the user-content folders (for example `~/Documents/GitHub`) only a real folder named in our ecosystem table, or a rebuildable child of a SwiftPM scratch folder, can pass; anything refused is shown as "protected location".
 - **A separate `ProjectArtifactPolicy`** next to `DeletionSafetyPolicy`, holding the rules above as pure, testable functions with a three-way result (protected, not protected, unknown). Tests go in `PearcleanerTests/`.
 - **A "Projects" tab in `EnvironmentCleanerView`**, wired in through the sub-view switch in `DevelopmentView.swift` the same way `WorkspaceStorageCleanerView` is. Rows are grouped by project. Recent and unknown rows start unticked, and protected rows are greyed out with the reason.
 - **In-use checks with native APIs instead of `lsof`:** `proc_listpids`, `proc_pidinfo(PROC_PIDVNODEPATHINFO)` for each process's working directory, and `proc_pidfdinfo` for open files.
 - **LaunchAgents:** reuse the launch-item parsing behind `DaemonView` (`Pearcleaner/Views/DaemonView.swift`).
 - **Online-only folders:** check `SF_DATALESS` in `st_flags` ourselves rather than relying on a particular `find`.
 - **Scan folders:** a settings list like `Views/Settings/Folders.swift`, with our own defaults. Include `.claude/worktrees` folders.
-- **CLI:** `ong purge [--dry-run] [--json] [--yes] [--path <dir>...]`. JSON reports each result's path, project, size, activity and protection reason. `--yes` selects only rows that are old, verified and not in cloud storage.
+- **CLI:** `axoclean purge [--dry-run] [--json] [--yes] [--path <dir>...]`. JSON reports each result's path, project, size, activity and protection reason. `--yes` selects only rows that are old, verified and not in cloud storage.
 - **Shared with the installer sweeper:** the identity lock before deleting, and reporting scan status.
 
 ## 3. Decisions (2026-11-30)
@@ -79,9 +80,9 @@
 
 ## 4. Implementation notes (first version)
 
-- **Code:** `Pearcleaner/Logic/Cleanup/Projects/` (rules, inspection, git gate, in-use checks, policy, scanner, `ong purge`). UI: `Pearcleaner/Views/Cleanup/ProjectArtifactsView.swift`, reached from the Developer page's environment menu as "Project Build Folders". Tests: `PearcleanerTests/ProjectPurgeTests.swift`.
+- **Code:** `Pearcleaner/Logic/Cleanup/Projects/` (rules, inspection, git gate, in-use checks, policy, scanner, `axoclean purge`). UI: `Pearcleaner/Views/Cleanup/ProjectArtifactsView.swift`, reached from the Developer page's environment menu as "Project Build Folders". Tests: `PearcleanerTests/ProjectPurgeTests.swift`.
 - **Ecosystem table:** Swift data in `ProjectArtifactRules.swift` for now, not a remotely refreshed JSON file. Moving it to a rules file is a later step.
 - **Marker files are always required**, inside git too. Inside a repository, git must also report the folder as ignored and untracked. This is stricter than decision 2.
 - **Key-file check** covers build output only. Dependency folders (`node_modules`, virtualenvs, `vendor`, `Pods`, `deps`) routinely ship test certificates, so they're excluded.
 - **Running-project check** ignores interactive shells (zsh, bash, fish and so on), since a terminal sitting in a project folder isn't the project running. Open files and executables inside a folder always count, shells included.
-- **`ong purge`** lists by default. `--yes` moves only items that are deletable, inactive and not in cloud storage, after a fresh activity and in-use check. Output goes to stdout and progress to stderr.
+- **`axoclean purge`** lists by default. `--yes` moves only items that are deletable, inactive and not in cloud storage, after a fresh activity and in-use check. Output goes to stdout and progress to stderr.

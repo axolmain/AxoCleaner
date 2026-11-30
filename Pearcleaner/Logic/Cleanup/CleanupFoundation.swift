@@ -137,23 +137,40 @@ struct CleanupTrashOutcome {
     let changed: [URL]
     let missing: [URL]
     let failed: [URL]
+    /// Items the deletion safety net refused (Locations.isProtectedFromDeletion / DeletionSafetyPolicy).
+    var protected: [URL] = []
     /// The ~/.Trash folder holding this batch, for "empty these from Trash now".
     let trashGroup: URL?
 }
 
+/// The project-wide deletion safety net, applied to the cleanup features.
+enum CleanupSafety {
+    private static let locations = Locations()
+
+    static func isProtected(_ url: URL, kind: CleanupDeletionKind) -> Bool {
+        locations.isProtectedFromDeletion(url, cleanup: kind)
+    }
+}
+
 enum CleanupTrash {
-    /// Re-checks each item's identity, then moves the unchanged ones to the
-    /// Trash as one named group (recorded in undo history).
-    static func moveToTrash(_ items: [(url: URL, identity: FileIdentity)], groupName: String, isCLI: Bool = false) -> CleanupTrashOutcome {
+    /// Re-checks each item against the deletion safety net and its identity,
+    /// then moves the unchanged ones to the Trash as one named group
+    /// (recorded in undo history).
+    static func moveToTrash(
+        _ items: [(url: URL, identity: FileIdentity)], kind: CleanupDeletionKind, groupName: String, isCLI: Bool = false
+    ) -> CleanupTrashOutcome {
         var changed: [URL] = []
         var missing: [URL] = []
+        var protected: [URL] = []
         var eligible: [URL] = []
         for item in items {
             switch fileSystemItemStatus(at: item.url) {
             case .missing:
                 missing.append(item.url)
             case .present, .unreadable:
-                if item.identity.matches(item.url) {
+                if CleanupSafety.isProtected(item.url, kind: kind) {
+                    protected.append(item.url)
+                } else if item.identity.matches(item.url) {
                     eligible.append(item.url)
                 } else {
                     changed.append(item.url)
@@ -161,7 +178,7 @@ enum CleanupTrash {
             }
         }
         guard !eligible.isEmpty else {
-            return CleanupTrashOutcome(moved: [], changed: changed, missing: missing, failed: [], trashGroup: nil)
+            return CleanupTrashOutcome(moved: [], changed: changed, missing: missing, failed: [], protected: protected, trashGroup: nil)
         }
         let result = FileManagerUndo.shared.deleteFilesWithResult(at: eligible, isCLI: isCLI, bundleName: groupName)
         return CleanupTrashOutcome(
@@ -169,6 +186,7 @@ enum CleanupTrash {
             changed: changed,
             missing: missing,
             failed: eligible.filter { result.failed.contains($0) },
+            protected: protected,
             trashGroup: result.trashGroup
         )
     }

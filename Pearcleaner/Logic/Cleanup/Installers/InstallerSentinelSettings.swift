@@ -10,11 +10,11 @@ import Foundation
 
 enum SentinelRegistration {
     static var watchesTrash: Bool {
-        UserDefaults.standard.bool(forKey: OnglaiIdentity.sentinelTrashSettingKey)
+        UserDefaults.standard.bool(forKey: AxoCleanerIdentity.sentinelTrashSettingKey)
     }
 
     static var watchesInstallers: Bool {
-        UserDefaults.standard.bool(forKey: OnglaiIdentity.sentinelInstallersSettingKey)
+        UserDefaults.standard.bool(forKey: AxoCleanerIdentity.sentinelInstallersSettingKey)
     }
 
     /// Registers or unregisters the Sentinel agent to match the settings, and
@@ -22,6 +22,6 @@ enum SentinelRegistration {
     static func sync() {
         launchctl(load: watchesTrash || watchesInstallers)
         DistributedNotificationCenter.default().postNotificationName(
-            Notification.Name(OnglaiIdentity.sentinelReloadSettings), object: nil, userInfo: nil, deliverImmediately: true)
+            Notification.Name(AxoCleanerIdentity.sentinelReloadSettings), object: nil, userInfo: nil, deliverImmediately: true)
     }
 }

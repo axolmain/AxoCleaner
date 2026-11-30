@@ -40,6 +40,8 @@ What is covered today:
 | `list-orphaned`: finds a real orphan | e2e `cli-orphan-listed` |
 | `list-orphaned`: never offers Apple-owned data | e2e `cli-apple-data-never-orphaned` |
 | `list-orphaned`: never offers an installed app's data | e2e `cli-installed-app-data-not-orphaned` (known gap) |
+| `installers`: lists installers, matches installed versions, ignores documents | e2e `cli-installers-listed` |
+| `purge`: offers a reinstallable `node_modules` (inside Documents), not a folder that only looks like build output | e2e `cli-purge-build-folders` |
 | Name matching, version ordering | `NamingPropertyTests` |
 | Everything else in `PearcleanerTests/` | unit tests |
 
@@ -65,7 +67,7 @@ Tests that touch the file system build their own folders under the temp director
 
 ## Gotchas
 
-- The orphan scan also reads the real `/Library`, even in the sandbox. That is why the sandbox only allows `--help`, `list` and `list-orphaned`. Never run `remove-orphaned`, `uninstall` or `uninstall-all` to test something, in the sandbox or outside it.
+- The orphan scan also reads the real `/Library`, even in the sandbox. That is why the sandbox only allows `--help`, `list`, `list-orphaned`, and `installers`/`purge` without `--yes`. Never run `remove-orphaned`, `uninstall` or `uninstall-all` to test something, in the sandbox or outside it.
 - Sandbox output includes real `/Library` paths that differ per machine. Assert only on paths inside the sandbox home (`paths_in_home`).
 - The stamp covers the whole working tree, including untracked files. Any edit after a run, even to a comment, means the run no longer covers the tree.
 - New Swift files are picked up automatically: the project uses folder-synchronised groups, so there is no project file to edit.
