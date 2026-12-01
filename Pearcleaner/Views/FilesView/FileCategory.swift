@@ -205,7 +205,7 @@ struct FileCategoryView: View {
                 Spacer()
 
                 // Total size
-                Text(formatByte(size: group.totalSize).human)
+                Text(appState.appSizesPending ? "—" : formatByte(size: group.totalSize).human)
                     .font(.caption)
                     .foregroundStyle(ThemeColors.shared(for: colorScheme).secondaryText)
             }

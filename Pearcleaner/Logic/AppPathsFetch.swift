@@ -714,9 +714,15 @@ class AppPathFinder {
         return outliers
     }
 
-    // Post-processing: calculate file details, update state, and call completion
+    // Post-processing: publish the file list, then add up sizes.
+    //
+    // With a window to update, the list is published as soon as it is known
+    // and the sizes follow, since adding up a large folder can take longer
+    // than the whole search. Callers without a window get the sizes before
+    // their completion runs, as before.
     private func handlePostProcessing(sortedCollection: [URL]) {
         guard !shouldStop else { return }
+        let showListFirst = appState != nil
         publishProgress(String(localized: "Calculating file sizes…"), found: sortedCollection.count)
 
         var fileSize: [URL: Int64] = [:]
@@ -727,7 +733,7 @@ class AppPathFinder {
         DispatchQueue.concurrentPerform(iterations: sortedCollection.count) { index in
             if self.shouldStop { return }
             let path = sortedCollection[index]
-            let size = spotlightSizeForURL(path)
+            let size = showListFirst ? 0 : spotlightSizeForURL(path)
             let icon = self.getSmartIcon(for: path)
             resultsLock.lock()
             fileSize[path] = size
@@ -735,11 +741,12 @@ class AppPathFinder {
             resultsLock.unlock()
         }
         guard !shouldStop else { return }
-        stageTimer.mark("sizes")
+        stageTimer.mark(showListFirst ? "icons" : "sizes")
         let timings = stageTimer.summary
         let arch = checkAppBundleArchitecture(at: self.appInfo.path.path)
         let ownedPaths = Set(ownedFiles.map(\.path))
         let verifiedItems = Set(fileSize.keys.filter { ownedPaths.contains($0.path) })
+        let sizesToken = UUID()
 
         DispatchQueue.main.async {
             if let scanID = self.scanID {
@@ -758,13 +765,54 @@ class AppPathFinder {
             self.appState?.progressStep = 0
             if self.scanID == nil { self.appState?.showProgress = false }
 
-            let totalSize = fileSize.values.reduce(0, +)
-            let sizeString = ByteCountFormatter.string(fromByteCount: totalSize, countStyle: .file)
-            GlobalConsoleManager.shared.appendOutput("✓ Found \(fileSize.count) items (\(sizeString))\n", source: CurrentPage.applications.title)
+            if showListFirst {
+                self.appState?.appSizesToken = sizesToken
+                self.appState?.appSizesPending = !fileSize.isEmpty
+                GlobalConsoleManager.shared.appendOutput("✓ Found \(fileSize.count) items\n", source: CurrentPage.applications.title)
+            } else {
+                let totalSize = fileSize.values.reduce(0, +)
+                let sizeString = ByteCountFormatter.string(fromByteCount: totalSize, countStyle: .file)
+                GlobalConsoleManager.shared.appendOutput("✓ Found \(fileSize.count) items (\(sizeString))\n", source: CurrentPage.applications.title)
+            }
             GlobalConsoleManager.shared.appendOutput("Scan took \(timings)\n", source: CurrentPage.applications.title)
             self.lastScanTimings = timings
 
             self.completion?()
+
+            if showListFirst, !fileSize.isEmpty {
+                self.addSizes(to: sortedCollection, token: sizesToken)
+            }
+        }
+    }
+
+    /// Adds up the size of each listed item in the background and publishes
+    /// them together, unless another scan has started since.
+    private func addSizes(to items: [URL], token: UUID) {
+        let appState = self.appState
+        DispatchQueue.global(qos: .userInitiated).async {
+            let started = Date()
+            var sizes: [URL: Int64] = [:]
+            let lock = NSLock()
+            DispatchQueue.concurrentPerform(iterations: items.count) { index in
+                let size = spotlightSizeForURL(items[index])
+                lock.lock()
+                sizes[items[index]] = size
+                lock.unlock()
+            }
+            DispatchQueue.main.async {
+                guard let appState, appState.appSizesToken == token else { return }
+                // Only items still listed: some may have been moved to the Trash meanwhile.
+                var listed = appState.appInfo.fileSize
+                for (url, size) in sizes where listed[url] != nil { listed[url] = size }
+                appState.appInfo.fileSize = listed
+                appState.appSizesPending = false
+                appState.appSizesToken = nil
+                appState.rememberCurrentAppScan()
+                let total = ByteCountFormatter.string(fromByteCount: listed.values.reduce(0, +), countStyle: .file)
+                GlobalConsoleManager.shared.appendOutput(
+                    String(format: "Sizes added up in %.2fs (%@)\n", Date().timeIntervalSince(started), total),
+                    source: CurrentPage.applications.title)
+            }
         }
     }
 

@@ -46,6 +46,7 @@ struct FilesView: View {
     var body: some View {
 
         var totalSelectedSize: String {
+            if appState.appSizesPending { return String(localized: "Calculating…") }
             var total: Int64 = 0
             for url in appState.selectedItems {
                 let size = appState.appInfo.fileSize[url] ?? 0
@@ -54,7 +55,9 @@ struct FilesView: View {
             return formatByte(size: total).human
         }
 
-        let displaySizeTotal = formatByte(size: appState.appInfo.totalSize).human
+        let displaySizeTotal = appState.appSizesPending
+            ? String(localized: "Calculating…")
+            : formatByte(size: appState.appInfo.totalSize).human
 
         VStack(alignment: .center) {
             appFilesHeader
@@ -537,7 +540,8 @@ struct FilesView: View {
 
         switch selectedSort {
         case .size:
-            sortedFiles = sortedFilesSize
+            // Until sizes are known every item reads as zero, so keep name order.
+            sortedFiles = appState.appSizesPending ? sortedFilesAlpha : sortedFilesSize
         case .name:
             sortedFiles = sortedFilesAlpha
         case .path:
@@ -660,7 +664,7 @@ struct FileDetailsItem: View {
         let size = appState.appInfo.fileSize[path] ?? 0
         let fileIcon = appState.appInfo.fileIcon[path]
         let iconImage = fileIcon.flatMap { $0.map(Image.init(nsImage:)) }
-        let displaySize = formatByte(size: size).human
+        let displaySize = appState.appSizesPending ? "—" : formatByte(size: size).human
         let isVerified = appState.verifiedUninstallItems.contains(path)
 
         HStack(alignment: .center, spacing: 15) {

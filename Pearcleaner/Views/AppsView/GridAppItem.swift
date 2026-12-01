@@ -70,7 +70,7 @@ struct GridAppItem: View {
                         appState.currentView = .empty
                     }
                     withAnimation(Animation.easeInOut(duration: animationEnabled ? 0.35 : 0)) {
-                        showAppInFiles(appInfo: appInfo, appState: appState, locations: locations)
+                        showAppInFiles(appInfo: appInfo, appState: appState, locations: locations, allowRecent: true)
                     }
                 }
 

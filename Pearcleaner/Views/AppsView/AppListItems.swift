@@ -61,7 +61,7 @@ struct AppListItems: View {
 
             Button(action: {
                 if !isSelected {
-                    showAppInFiles(appInfo: appInfo, appState: appState, locations: locations)
+                    showAppInFiles(appInfo: appInfo, appState: appState, locations: locations, allowRecent: true)
                 }
 
             }) {

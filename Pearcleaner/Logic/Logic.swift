@@ -121,6 +121,7 @@ func loadAppsAsync(folderPaths: [String], useStreaming: Bool = false) async {
     if !useStreaming {
         await MainActor.run {
             guard AppState.shared.appLoadID == loadID else { return }
+            AppState.shared.recentAppScans.forgetAll()
             AppState.shared.sortedApps = apps
             AppState.shared.isLoadingApps = false
             AppState.shared.restoreZombieAssociations()
@@ -445,15 +446,33 @@ func listAppSupportDirectories() -> [String] {
 }
 
 // Load item in Files view
+/// - Parameter allowRecent: Show the scan the user saw of this app in the
+///   last minute, if there is one, instead of scanning again. Pass it only
+///   for a plain selection; a refresh must always scan.
 func showAppInFiles(
-    appInfo: AppInfo, appState: AppState, locations: Locations) {
+    appInfo: AppInfo, appState: AppState, locations: Locations, allowRecent: Bool = false) {
     @AppStorage("settings.interface.animationEnabled") var animationEnabled: Bool = true
     @AppStorage("settings.general.searchSensitivity") var globalSensitivityLevel: SearchSensitivityLevel = .strict
 
     updateOnMain {
         guard !appState.isDeletingFiles else { return }
+        appState.rememberCurrentAppScan()
+        let sensitivity = appState.perAppSensitivity[appInfo.path.path] ?? globalSensitivityLevel
+        if allowRecent, let recent = appState.recentAppScans.recent(for: appInfo, sensitivity: sensitivity) {
+            appState.show(recent)
+            appState.currentView = .files
+            Task { @MainActor in
+                GlobalConsoleManager.shared.appendOutput(
+                    "Showing the scan of \(appInfo.appName) from the last minute. Refresh to scan again.\n",
+                    source: CurrentPage.applications.title)
+            }
+            return
+        }
+        appState.recentAppScans.forget(appInfo)
         let scanID = appState.appScanCoordinator.start()
         appState.isScanningApp = true
+        appState.appSizesPending = false
+        appState.appSizesToken = nil
         appState.appScanCanceled = false
         appState.appScanStage = String(localized: "Searching app files…")
         appState.appScanFoundCount = 0

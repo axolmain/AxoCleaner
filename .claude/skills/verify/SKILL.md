@@ -50,6 +50,7 @@ What is covered today:
 | Scans list a root-only folder through the helper; the helper's lister refuses symlinks, odd paths and huge folders | `ScanDirectoryListingTests` |
 | App scan folder walk: depth, skipped system folders, strict versus enhanced matching | `AppScanWalkTests` |
 | Remembered folder listings: reused only while a folder is unchanged, symlinks re-checked, same answer as the plain reader | `ScanListingCacheTests` |
+| An app's last scan is shown again only within a minute, at the same sensitivity and app version | `RecentAppScansTests` |
 | Name matching, version ordering | `NamingPropertyTests` |
 | Everything else in `PearcleanerTests/` | unit tests |
 

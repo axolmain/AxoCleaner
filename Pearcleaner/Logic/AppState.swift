@@ -47,6 +47,12 @@ class AppState: ObservableObject {
     @Published var fileSearchText = ""
     @Published var isLoadingApps = true
     @Published var isScanningApp = false
+    /// True while the selected app's files are listed but their sizes are
+    /// still being added up. Sizes read as zero until it turns false.
+    @Published var appSizesPending = false
+    /// Identifies the scan whose sizes are awaited, so a late answer for an
+    /// app that is no longer selected is dropped.
+    var appSizesToken: UUID?
     @Published var appScanStage = ""
     @Published var appScanFoundCount = 0
     @Published var appScanUnreadablePaths: [String] = []
@@ -54,11 +60,40 @@ class AppState: ObservableObject {
     @Published var isDeletingFiles = false
     @Published var deletionResult: TrashResult?
     let appScanCoordinator = AppScanCoordinator()
+    let recentAppScans = RecentAppScans()
+
+    /// Keeps the scan now on screen, if it is a finished one, so returning to
+    /// this app soon shows it again without scanning.
+    func rememberCurrentAppScan(now: Date = Date()) {
+        guard !appInfo.fileSize.isEmpty, !isScanningApp, !appSizesPending, !appScanCanceled, !isDeletingFiles,
+              let sensitivity = perAppSensitivity[appInfo.path.path]
+        else { return }
+        recentAppScans.remember(RecentAppScan(
+            appInfo: appInfo, verifiedItems: verifiedUninstallItems, selectedItems: selectedItems,
+            unreadablePaths: appScanUnreadablePaths, sensitivity: sensitivity, seenAt: now))
+    }
+
+    /// Puts a kept scan back on screen.
+    func show(_ scan: RecentAppScan) {
+        appScanCoordinator.cancel()
+        isScanningApp = false
+        appSizesPending = false
+        appSizesToken = nil
+        appScanCanceled = false
+        appScanStage = ""
+        appScanUnreadablePaths = scan.unreadablePaths
+        fileSearchText = ""
+        appInfo = scan.appInfo
+        verifiedUninstallItems = scan.verifiedItems
+        selectedItems = scan.selectedItems
+    }
     var appLoadID = UUID()
     private var pendingBundleSizes = Set<URL>()
 
     @discardableResult
     func applyTrashResult(_ result: TrashResult) -> Bool {
+        // Files were removed, and some are shared between apps.
+        recentAppScans.forgetAll()
         appInfo.fileSize = appInfo.fileSize.filter { !result.moved.contains($0.key) }
         appInfo.fileIcon = appInfo.fileIcon.filter { !result.moved.contains($0.key) }
         selectedItems = result.failed
@@ -75,6 +110,8 @@ class AppState: ObservableObject {
     func cancelAppScan() {
         appScanCoordinator.cancel()
         isScanningApp = false
+        appSizesPending = false
+        appSizesToken = nil
         appScanCanceled = true
         appScanStage = ""
     }

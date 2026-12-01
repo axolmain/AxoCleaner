@@ -235,6 +235,10 @@ struct FileListView: View {
                             lastRefreshDate = Date()
                         }
                     }
+                    .onChange(of: appState.appSizesPending) { pending in
+                        // Sizes arrive after the list: put a by-size sort in its real order.
+                        if !pending { updateSortedFiles() }
+                    }
                     .onChange(of: appState.isScanningApp) { isShowing in
                         // When scan completes (showProgress becomes false), update refresh date
                         if !isShowing && appState.appInfo.fileSize.keys.count > 0 {
