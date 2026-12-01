@@ -34,7 +34,7 @@ class ReversePathsSearcher {
         self.appState = appState
         self.locations = locations
         self.fsm = fsm
-        self.ownership = OrphanOwnership(apps: inventory.apps, homebrewFormulae: inventory.homebrewFormulae)
+        self.ownership = OrphanOwnership(inventory: inventory)
         self.streamingMode = streamingMode
     }
 

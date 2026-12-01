@@ -445,6 +445,67 @@ def scenario_app_without_identifier_does_not_block(home):
     return code == 0 and f"{SUPPORT}/com.example.gone" in found, f"exit {code}, found {sorted(found)}"
 
 
+def scenario_short_or_vendor_named_app_data_not_orphaned(home):
+    # Two real reports. A browser called "Zen" (app.zen-browser.zen) keeps its
+    # profile in a folder called "zen", and "Creality Print"
+    # (com.creality.crealityprint) keeps its data in "Creality". Neither
+    # folder contains the app's full name or identifier.
+    make_app(home / "Applications", "Pond", "app.pond-browser.pond")
+    make_app(home / "Applications", "Orchard Print", "com.orchard.orchardprint")
+    for item in ("pond", "Orchard"):
+        (home / SUPPORT / item).mkdir()
+        (home / SUPPORT / item / "data").write_text("fixture\n")
+    code, output = run_cli(home, ["list-orphaned"])
+    found = paths_in_home(output, home)
+    ok = (code == 0 and f"{SUPPORT}/com.example.gone" in found
+          and f"{SUPPORT}/pond" not in found and f"{SUPPORT}/Orchard" not in found)
+    return ok, f"exit {code}, found {sorted(found)}"
+
+
+def scenario_live_launch_agent_not_orphaned(home):
+    # A launch agent whose program still exists is in use, and so is the log
+    # folder it writes to. One whose program is gone is a real orphan.
+    agents = home / "Library" / "LaunchAgents"
+    agents.mkdir(parents=True)
+    program = home / "Tools" / "keeper.sh"
+    program.parent.mkdir()
+    program.write_text("#!/bin/sh\n")
+    program.chmod(0o755)
+    logs = home / "Library" / "Logs" / "keeper-output"
+    logs.mkdir(parents=True)
+    (logs / "errors.log").write_text("fixture\n")
+    (agents / "local.keeper.plist").write_bytes(plistlib.dumps({
+        "Label": "local.keeper", "ProgramArguments": [str(program), "watch"],
+        "StandardErrorPath": str(logs / "errors.log"),
+    }))
+    (agents / "local.departed.plist").write_bytes(plistlib.dumps({
+        "Label": "local.departed", "ProgramArguments": [str(home / "Tools" / "departed.sh")],
+    }))
+    code, output = run_cli(home, ["list-orphaned"])
+    found = paths_in_home(output, home)
+    ok = (code == 0 and "Library/LaunchAgents/local.departed.plist" in found
+          and "Library/LaunchAgents/local.keeper.plist" not in found
+          and "Library/Logs/keeper-output" not in found)
+    return ok, f"exit {code}, found {sorted(found)}"
+
+
+def scenario_command_line_tool_data_not_orphaned(home):
+    # A tool installed as a bare command has no app bundle. Its cache is
+    # named after the command, sometimes with a prefix ("ms-playwright").
+    tools = home / ".local" / "bin"
+    tools.mkdir(parents=True)
+    (tools / "fixturetool").write_text("#!/bin/sh\n")
+    (tools / "fixturetool").chmod(0o755)
+    for item in ("ms-fixturetool", "ms-departedtool"):
+        (home / "Library" / "Caches" / item).mkdir()
+        (home / "Library" / "Caches" / item / "data").write_text("fixture\n")
+    code, output = run_cli(home, ["list-orphaned"])
+    found = paths_in_home(output, home)
+    ok = (code == 0 and "Library/Caches/ms-departedtool" in found
+          and "Library/Caches/ms-fixturetool" not in found)
+    return ok, f"exit {code}, found {sorted(found)}"
+
+
 def scenario_toolchains_listed(home):
     # A Python installed by uv with a tool built on it, and a Rust toolchain
     # whose manager is gone. PATH is fixed so the result doesn't depend on
@@ -483,6 +544,10 @@ SCENARIOS = [
     ("cli-orphan-listed", "CLI: list-orphaned", scenario_orphan_listed),
     ("cli-apple-data-never-orphaned", "CLI: list-orphaned", scenario_apple_data_never_orphaned),
     ("cli-installed-app-data-not-orphaned", "CLI: list-orphaned", scenario_installed_app_data_not_orphaned),
+    ("cli-short-or-vendor-named-app-data-not-orphaned", "CLI: list-orphaned",
+     scenario_short_or_vendor_named_app_data_not_orphaned),
+    ("cli-live-launch-agent-not-orphaned", "CLI: list-orphaned", scenario_live_launch_agent_not_orphaned),
+    ("cli-command-line-tool-data-not-orphaned", "CLI: list-orphaned", scenario_command_line_tool_data_not_orphaned),
     ("cli-installers-listed", "CLI: installers", scenario_installers_listed),
     ("cli-purge-build-folders", "CLI: purge", scenario_purge_build_folders),
     ("cli-toolchains-listed", "CLI: toolchains", scenario_toolchains_listed),

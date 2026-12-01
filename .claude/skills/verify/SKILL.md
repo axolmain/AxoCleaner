@@ -42,7 +42,10 @@ What is covered today:
 | `list-orphaned`: never offers an installed app's data | e2e `cli-installed-app-data-not-orphaned` |
 | `list-orphaned`: refuses to run when an installed app cannot be read | e2e `cli-unreadable-app-refuses-orphan-scan` |
 | `list-orphaned`: an app with no bundle identifier does not block the scan | e2e `cli-app-without-identifier-does-not-block` |
-| Orphan scan owner list: unreadable folders, missing folders, Homebrew formulae, ownership matching | `OrphanOwnerInventoryTests` |
+| `list-orphaned`: keeps the data of an app with a short name, or named after part of its identifier | e2e `cli-short-or-vendor-named-app-data-not-orphaned` |
+| `list-orphaned`: keeps a launch agent whose program exists and the logs it writes; offers one whose program is gone | e2e `cli-live-launch-agent-not-orphaned` |
+| `list-orphaned`: keeps data named after an installed command-line tool | e2e `cli-command-line-tool-data-not-orphaned` |
+| Orphan scan owner list: unreadable folders, missing folders, Homebrew formulae, commands, launch jobs, ownership matching | `OrphanOwnerInventoryTests` |
 | `installers`: lists installers, matches installed versions, ignores documents | e2e `cli-installers-listed` |
 | `purge`: offers a reinstallable `node_modules` (inside Documents), not a folder that only looks like build output | e2e `cli-purge-build-folders` |
 | `toolchains`: lists a language install with what uses it, and reports a toolchain whose manager is gone | e2e `cli-toolchains-listed` |
