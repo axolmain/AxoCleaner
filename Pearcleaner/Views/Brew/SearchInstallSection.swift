@@ -100,14 +100,13 @@ struct SearchInstallSection: View {
                 updatingPackages.insert(package.name)
 
                 do {
-                    try await HomebrewController.shared.upgradePackage(name: package.name)
+                    try await HomebrewController.shared.upgradePackage(name: package.name, isCask: brewManager.isCask(package))
                     printOS("Successfully updated: \(package.name)")
                     updatedPackageNames.append(package.name)
 
                     // Remove from outdated map and category immediately
                     let shortName = package.name.components(separatedBy: "/").last ?? package.name
-                    brewManager.outdatedPackagesMap.removeValue(forKey: package.name)
-                    brewManager.outdatedPackagesMap.removeValue(forKey: shortName)
+                    brewManager.outdatedIndex.remove(name: package.name, isCask: brewManager.isCask(package))
                     brewManager.installedByCategory[.outdated]?.removeAll { $0.name == package.name || $0.name == shortName }
                 } catch {
                     printOS("Error updating package \(package.name): \(error)")
@@ -176,7 +175,7 @@ struct SearchInstallSection: View {
 
             // Show outdated count for Installed tab
             if searchType == .installed {
-                let outdatedCount = brewManager.outdatedPackagesMap.count
+                let outdatedCount = brewManager.outdatedIndex.count
                 if outdatedCount > 0 {
                     Text(verbatim: "|")
                         .font(.caption)
@@ -432,11 +431,8 @@ struct SearchResultRowView: View {
     private var isOutdated: Bool {
         guard isAlreadyInstalled else { return false }
 
-        let shortName = result.name.components(separatedBy: "/").last ?? result.name
-
         // Check if package is in the outdated set from brew outdated
-        return brewManager.outdatedPackagesMap.keys.contains(result.name) ||
-               brewManager.outdatedPackagesMap.keys.contains(shortName)
+        return brewManager.outdatedIndex.contains(name: result.name, isCask: isCask)
     }
 
     private var isPinned: Bool {
@@ -702,7 +698,7 @@ struct SearchResultRowView: View {
                     if let version = result.version {
                         if isAlreadyInstalled {
                             // Installed package - check if outdated and show update arrow
-                            if let versions = brewManager.getOutdatedVersions(for: result.name) {
+                            if let versions = brewManager.getOutdatedVersions(for: result.name, isCask: isCask) {
                                 // Match Updater view color scheme: orange (outdated) → green (new)
                                 (Text(verbatim: "(")
                                     .foregroundColor(ThemeColors.shared(for: colorScheme).secondaryText) +
@@ -894,8 +890,7 @@ struct SearchResultRowView: View {
                             }
                         }
                         await MainActor.run {
-                            brewManager.outdatedPackagesMap.removeValue(forKey: result.name)
-                            brewManager.outdatedPackagesMap.removeValue(forKey: shortName)
+                            brewManager.outdatedIndex.remove(name: result.name, isCask: isCask)
                         }
 
                         // Refresh categorized view to update UI (for both casks and formulae)
@@ -903,7 +898,7 @@ struct SearchResultRowView: View {
                             brewManager.updateInstalledCategories()
                         }
                     } catch let error as HomebrewError {
-                        handleBrewUninstallError(error, packageName: result.name, brewManager: brewManager)
+                        handleBrewUninstallError(error, packageName: result.name, isCask: isCask, brewManager: brewManager)
                     } catch {
                         printOS("Error uninstalling package \(result.name): \(error)")
                     }
@@ -1021,8 +1016,7 @@ struct SearchResultRowView: View {
                     }
                 }
                 await MainActor.run {
-                    brewManager.outdatedPackagesMap.removeValue(forKey: result.name)
-                    brewManager.outdatedPackagesMap.removeValue(forKey: shortName)
+                    brewManager.outdatedIndex.remove(name: result.name, isCask: isCask)
                 }
 
                 // Refresh categorized view to update UI (for both casks and formulae)
@@ -1030,7 +1024,7 @@ struct SearchResultRowView: View {
                     brewManager.updateInstalledCategories()
                 }
             } catch let error as HomebrewError {
-                handleBrewUninstallError(error, packageName: result.name, brewManager: brewManager)
+                handleBrewUninstallError(error, packageName: result.name, isCask: isCask, brewManager: brewManager)
             } catch {
                 printOS("Error uninstalling package \(result.name): \(error)")
             }
@@ -2791,9 +2785,9 @@ struct InstalledCategoryView: View {
                     ForEach(sortedPackages) { result in
                         SearchResultRowView(
                             result: result,
-                            isCask: brewManager.installedCasks.contains(where: { $0.name == result.name }),
+                            isCask: brewManager.isCask(result),
                             onInfoTapped: {
-                                let isCask = brewManager.installedCasks.contains(where: { $0.name == result.name })
+                                let isCask = brewManager.isCask(result)
                                 onPackageSelected(result, isCask)
                             },
                             updatingPackages: updatingPackages
@@ -3017,7 +3011,7 @@ private func handleBrewInstallError(_ error: HomebrewError, packageName: String,
     }
 }
 
-private func handleBrewUninstallError(_ error: HomebrewError, packageName: String, brewManager: HomebrewManager) {
+private func handleBrewUninstallError(_ error: HomebrewError, packageName: String, isCask: Bool, brewManager: HomebrewManager) {
     switch error {
     case .dependencyConflict(_, let dependents):
         let depList = dependents.joined(separator: ", ")
@@ -3028,13 +3022,16 @@ private func handleBrewUninstallError(_ error: HomebrewError, packageName: Strin
             onOk: {
                 Task {
                     do {
-                        try await HomebrewController.shared.uninstallPackage(name: packageName, ignoreDependencies: true)
+                        try await HomebrewController.shared.uninstallPackage(name: packageName, isCask: isCask, ignoreDependencies: true)
                         let shortName = packageName.components(separatedBy: "/").last ?? packageName
                         await MainActor.run {
-                            brewManager.installedCasks.removeAll { $0.name == packageName || $0.name == shortName }
-                            brewManager.installedFormulae.removeAll { $0.name == packageName || $0.name == shortName }
-                            brewManager.outdatedPackagesMap.removeValue(forKey: packageName)
-                            brewManager.outdatedPackagesMap.removeValue(forKey: shortName)
+                            // Only the kind that was uninstalled: the other may share its name.
+                            if isCask {
+                                brewManager.installedCasks.removeAll { $0.name == packageName || $0.name == shortName }
+                            } else {
+                                brewManager.installedFormulae.removeAll { $0.name == packageName || $0.name == shortName }
+                            }
+                            brewManager.outdatedIndex.remove(name: packageName, isCask: isCask)
                             brewManager.updateInstalledCategories()
                         }
                     } catch {

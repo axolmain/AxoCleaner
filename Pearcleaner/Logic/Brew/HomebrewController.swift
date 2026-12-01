@@ -1108,7 +1108,7 @@ class HomebrewController: ObservableObject {
         }
     }
 
-    func uninstallPackage(name: String, ignoreDependencies: Bool = false) async throws {
+    func uninstallPackage(name: String, isCask: Bool? = nil, ignoreDependencies: Bool = false) async throws {
         logger.log(.homebrew, "🗑️ Uninstalling package: \(name)")
 
         // Check if pinned and unpin automatically (user is choosing to uninstall, pin doesn't matter)
@@ -1118,7 +1118,12 @@ class HomebrewController: ObservableObject {
             try await unpinPackage(name: name)
         }
 
-        var arguments = ["uninstall", name]
+        var arguments = ["uninstall"]
+        if let isCask {
+            // Say which kind: a formula and a cask can share a name.
+            arguments.append(isCask ? "--cask" : "--formula")
+        }
+        arguments.append(name)
         if ignoreDependencies {
             arguments.append("--ignore-dependencies")
         }

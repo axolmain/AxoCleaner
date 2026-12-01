@@ -50,6 +50,11 @@ struct HomebrewSearchResult: Identifiable, Hashable {
     let artifacts: [String]?
     let url: String?
     let appcast: String?
+
+    /// Whether this is a cask, when the result was made from an installed
+    /// package. A formula and a cask can share a name, so the name alone
+    /// cannot say. Nil for results that did not come from an installed package.
+    var isCask: Bool? = nil
 }
 
 // MARK: - Type-Safe Package Details Models

@@ -51,6 +51,7 @@ What is covered today:
 | App scan folder walk: depth, skipped system folders, strict versus enhanced matching | `AppScanWalkTests` |
 | Remembered folder listings: reused only while a folder is unchanged, symlinks re-checked, same answer as the plain reader | `ScanListingCacheTests` |
 | An app's last scan is shown again only within a minute, at the same sensitivity and app version | `RecentAppScansTests` |
+| Outdated Homebrew packages are tracked by name and kind, so a formula and cask sharing a name stay separate | `HomebrewOutdatedIndexTests` |
 | Name matching, version ordering | `NamingPropertyTests` |
 | Everything else in `PearcleanerTests/` | unit tests |
 

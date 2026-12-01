@@ -142,7 +142,7 @@ struct AppsUpdaterView: View {
                                 issueCount: attentionItems.count,
                                 unverifiedCount: unverifiedItems.count,
                                 installedBrewCount: brewManager.allPackages.count,
-                                outdatedBrewCount: brewManager.outdatedPackagesMap.count,
+                                outdatedBrewCount: brewManager.outdatedIndex.count,
                                 isLoadingBrew: brewManager.isLoadingPackages || brewManager.isLoadingOutdated,
                                 openHomebrew: { appState.currentPage = .homebrew }
                             )

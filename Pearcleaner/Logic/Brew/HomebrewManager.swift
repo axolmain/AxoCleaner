@@ -39,7 +39,7 @@ class HomebrewManager: ObservableObject {
     // Lightweight models for Browse tab Installed section (fast streaming)
     @Published var installedFormulae: [InstalledPackage] = []
     @Published var installedCasks: [InstalledPackage] = []
-    @Published var outdatedPackagesMap: [String: OutdatedVersionInfo] = [:]
+    @Published var outdatedIndex = HomebrewOutdatedIndex()
     @Published var isLoadingOutdated: Bool = false
 
     // Organized categories for Browse tab (matches UpdateManager pattern)
@@ -76,21 +76,14 @@ class HomebrewManager: ObservableObject {
     var outdatedPackages: [InstalledPackage] {
         return allPackages.filter { package in
             // Use brew outdated as source of truth
-            return outdatedPackagesMap.keys.contains(package.name)
+            return outdatedIndex.contains(name: package.name, isCask: package.isCask)
         }
     }
 
     /// Get version information for an outdated package
     /// Returns version info or nil if not outdated
-    func getOutdatedVersions(for packageName: String) -> OutdatedVersionInfo? {
-        // Try exact name first
-        if let versions = outdatedPackagesMap[packageName] {
-            return versions
-        }
-
-        // Try short name fallback (e.g., "homebrew/cask/name" -> "name")
-        let shortName = packageName.components(separatedBy: "/").last ?? packageName
-        return outdatedPackagesMap[shortName]
+    func getOutdatedVersions(for packageName: String, isCask: Bool) -> OutdatedVersionInfo? {
+        outdatedIndex.versions(forName: packageName, isCask: isCask)
     }
 
     func refreshAll() async {
@@ -182,12 +175,7 @@ class HomebrewManager: ObservableObject {
                 )
 
                 await MainActor.run {
-                    outdatedPackagesMap = Dictionary(uniqueKeysWithValues: packages.map {
-                        // Strip revision suffix for casks (Sparkle updates), keep for formulae (revision tracking)
-                        let installedDisplay = $0.isCask ? $0.installedVersion.stripBrewRevisionSuffix() : $0.installedVersion
-                        let availableDisplay = $0.isCask ? $0.availableVersion.stripBrewRevisionSuffix() : $0.availableVersion
-                        return ($0.name, OutdatedVersionInfo(installed: installedDisplay, available: availableDisplay))
-                    })
+                    outdatedIndex = HomebrewOutdatedIndex(packages)
                     isLoadingOutdated = false
                     // Update categories now that we have outdated info
                     updateInstalledCategories()
@@ -304,19 +292,17 @@ class HomebrewManager: ObservableObject {
             casks: packagesToCheck.filter { $0.isCask }
         )
 
-        // Update outdatedPackagesMap - remove old entries for these packages, add new ones if outdated
+        // Forget what was known about the packages just checked, then record the ones still outdated.
+        // A name with nothing installed under it any more is forgotten as both kinds.
         for name in packageNames {
-            outdatedPackagesMap.removeValue(forKey: name)
+            let kinds = packagesToCheck.filter { $0.name == name }.map(\.isCask)
+            for isCask in kinds.isEmpty ? [true, false] : kinds {
+                outdatedIndex.remove(name: name, isCask: isCask)
+            }
         }
 
         for package in updatedOutdated {
-            // Strip revision suffix for casks (Sparkle updates), keep for formulae (revision tracking)
-            let installedDisplay = package.isCask ? package.installedVersion.stripBrewRevisionSuffix() : package.installedVersion
-            let availableDisplay = package.isCask ? package.availableVersion.stripBrewRevisionSuffix() : package.availableVersion
-            outdatedPackagesMap[package.name] = OutdatedVersionInfo(
-                installed: installedDisplay,
-                available: availableDisplay
-            )
+            outdatedIndex.set(package)
         }
 
         // Update categories with new outdated status
@@ -326,15 +312,16 @@ class HomebrewManager: ObservableObject {
     // Update the installedByCategory dictionary (matches UpdateManager pattern)
     func updateInstalledCategories() {
         let allPackages = installedFormulae + installedCasks
-        let allConverted = allPackages.map { convertToSearchResult($0) }
 
         // Separate into categories
         var outdated: [HomebrewSearchResult] = []
         var formulae: [HomebrewSearchResult] = []
         var casks: [HomebrewSearchResult] = []
 
-        for result in allConverted {
-            let isCask = installedCasks.contains(where: { $0.name == result.name })
+        for package in allPackages {
+            let result = convertToSearchResult(package)
+            // The package's own kind: a formula can share its name with a cask.
+            let isCask = package.isCask
 
             // Add to type-based category
             if isCask {
@@ -344,7 +331,7 @@ class HomebrewManager: ObservableObject {
             }
 
             // Also add to Outdated if outdated
-            if isPackageOutdated(result) {
+            if outdatedIndex.contains(name: result.name, isCask: isCask) {
                 outdated.append(result)
             }
         }
@@ -355,10 +342,10 @@ class HomebrewManager: ObservableObject {
         installedByCategory[.casks] = casks.sorted { ($0.displayName ?? $0.name).sortKey < ($1.displayName ?? $1.name).sortKey }
     }
 
-    private func isPackageOutdated(_ result: HomebrewSearchResult) -> Bool {
-        let shortName = result.name.components(separatedBy: "/").last ?? result.name
-        return outdatedPackagesMap.keys.contains(result.name) ||
-               outdatedPackagesMap.keys.contains(shortName)
+    /// Whether a listed result is a cask. Results made from an installed
+    /// package know; for any other, fall back to the installed casks by name.
+    func isCask(_ result: HomebrewSearchResult) -> Bool {
+        result.isCask ?? installedCasks.contains { $0.name == result.name }
     }
 
     private func convertToSearchResult(_ package: InstalledPackage) -> HomebrewSearchResult {
@@ -388,7 +375,7 @@ class HomebrewManager: ObservableObject {
             return package.displayName ?? matchingPackage?.displayName
         }()
 
-        return HomebrewSearchResult(
+        var result = HomebrewSearchResult(
             name: package.name,
             displayName: finalDisplayName,
             description: package.description,
@@ -423,6 +410,8 @@ class HomebrewManager: ObservableObject {
             url: nil,
             appcast: nil
         )
+        result.isCask = package.isCask
+        return result
     }
 
     func loadTaps() async {
