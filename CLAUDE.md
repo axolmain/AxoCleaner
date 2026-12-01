@@ -13,6 +13,8 @@ python3 scripts/verify.py install-hooks   # once per clone: turn on the commit g
 
 Use the `verify` skill before committing code or calling a change done. It explains the tiers, the sandbox, and which kind of test to add.
 
+How the app scan and the orphan scan work, and what each guarantees, is in `docs/scanning.md`: read it before changing either. `docs/progress.md` lists what has landed and what is planned; add to it when a change lands.
+
 The Toolchains page (language installs, what runs, what uses them) is described in `docs/toolchains.md`, including how to add a language. It is read-only: keep it that way until removal is designed.
 
 ## Rules

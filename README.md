@@ -20,6 +20,8 @@ AxoCleaner is an independent fork maintained by [axolmain](https://github.com/ax
 
 There are no published releases yet. To use AxoCleaner, build it from source.
 
+What has changed since the fork, and what is planned, is in [docs/progress.md](docs/progress.md).
+
 ## Build
 
 Requires macOS and Xcode. From the repository root:
@@ -36,7 +38,7 @@ xcodebuild -project Pearcleaner.xcodeproj -scheme "Pearcleaner Debug" \
 
 The Xcode project, targets and schemes keep the Pearcleaner name. The built app is `AxoCleaner.app`. For a Release build use the `Pearcleaner Release` scheme with `-configuration Release`. Running the helper tool and the Finder extension needs a signing team of your own.
 
-Update-source rules are documented in [docs/updater-rules.md](docs/updater-rules.md).
+Update-source rules are documented in [docs/updater-rules.md](docs/updater-rules.md), and how the scans work in [docs/scanning.md](docs/scanning.md).
 
 ## License
 
