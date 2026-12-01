@@ -116,20 +116,20 @@ def tail_matching(log, needles, limit=12):
 
 
 def fingerprint():
-    """Hash of HEAD plus every uncommitted change, staged or not.
+    """Hash of the working tree's contents: tracked and untracked files alike.
 
-    Two runs with the same fingerprint looked at byte-identical sources, so
-    a stamp is only trusted while the fingerprint still matches.
+    It is git's tree hash of everything that is not ignored, built in a
+    throwaway index. It ignores what is staged and which commit is checked
+    out, so staging, committing, squashing or rebasing identical files keeps
+    a passing run valid.
     """
-    digest = hashlib.sha256()
-    digest.update(git("rev-parse", "HEAD").encode())
-    digest.update(sh(["git", "diff", "HEAD", "--binary"]).stdout.encode(errors="replace"))
-    for name in sorted(filter(None, git("ls-files", "--others", "--exclude-standard", "-z").split("\0"))):
-        digest.update(name.encode())
-        path = ROOT / name
-        if path.is_file():
-            digest.update(hashlib.sha256(path.read_bytes()).digest())
-    return digest.hexdigest()
+    with tempfile.TemporaryDirectory(prefix="axocleaner-index-") as scratch:
+        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(scratch, "index"))
+        added = sh(["git", "add", "-A"], env=env)
+        tree = sh(["git", "write-tree"], env=env)
+    if added.returncode or tree.returncode or not tree.stdout.strip():
+        raise SystemExit(f"could not fingerprint the working tree: {added.stderr}{tree.stderr}")
+    return tree.stdout.strip()
 
 
 def read_stamp():
