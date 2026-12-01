@@ -45,11 +45,13 @@ What is covered today:
 | Orphan scan owner list: unreadable folders, missing folders, Homebrew formulae, ownership matching | `OrphanOwnerInventoryTests` |
 | `installers`: lists installers, matches installed versions, ignores documents | e2e `cli-installers-listed` |
 | `purge`: offers a reinstallable `node_modules` (inside Documents), not a folder that only looks like build output | e2e `cli-purge-build-folders` |
+| `toolchains`: lists a language install with what uses it, and reports a toolchain whose manager is gone | e2e `cli-toolchains-listed` |
+| Toolchains: which install a command runs, users, leftovers, version files, `global.json` SDK choice | `ToolchainScanTests` |
 | Scans list a root-only folder through the helper; the helper's lister refuses symlinks, odd paths and huge folders | `ScanDirectoryListingTests` |
 | Name matching, version ordering | `NamingPropertyTests` |
 | Everything else in `PearcleanerTests/` | unit tests |
 
-The app's windows (app list, Orphaned Files, Homebrew, Updater, Lipo, Services, Packages, Plugins, File Search), Sentinel, the Finder extension, the privileged helper and deep links have no automated end-to-end check. For a change there, build with `quick`, open `.verify/derived/Build/Products/Debug/AxoCleaner.app`, exercise the changed screen and report what you saw. The Debug build has its own identity and settings, but it sees the real home folder: look, do not delete. If you could not check something, say so plainly instead of implying it was checked.
+The app's windows (app list, Orphaned Files, Homebrew, Updater, Lipo, Services, Packages, Plugins, File Search, Toolchains), Sentinel, the Finder extension, the privileged helper and deep links have no automated end-to-end check. For a change there, build with `quick`, open `.verify/derived/Build/Products/Debug/AxoCleaner.app`, exercise the changed screen and report what you saw. The Debug build has its own identity and settings, but it sees the real home folder: look, do not delete. If you could not check something, say so plainly instead of implying it was checked.
 
 ## Which kind of test to add
 
@@ -71,7 +73,7 @@ Tests that touch the file system build their own folders under the temp director
 
 ## Gotchas
 
-- The orphan scan also reads the real `/Library`, even in the sandbox. That is why the sandbox only allows `--help`, `list`, `list-orphaned`, and `installers`/`purge` without `--yes`. Never run `remove-orphaned`, `uninstall` or `uninstall-all` to test something, in the sandbox or outside it.
+- The orphan scan also reads the real `/Library`, even in the sandbox. That is why the sandbox only allows `--help`, `list`, `list-orphaned`, `toolchains`, and `installers`/`purge` without `--yes`. Never run `remove-orphaned`, `uninstall` or `uninstall-all` to test something, in the sandbox or outside it.
 - Sandbox output includes real `/Library` paths that differ per machine. Assert only on paths inside the sandbox home (`paths_in_home`).
 - The stamp covers the contents of the whole working tree, including untracked files. Any edit after a run, even to a comment, means the run no longer covers the tree. Staging, committing, squashing or rebasing the same contents does not.
 - Only one run at a time. Every worktree builds the same Debug app, and two of its test hosts cannot run together (the second fails with "test runner hung before establishing connection"). `verify.py` takes a machine-wide lock and waits its turn. Do not run `xcodebuild test` by hand alongside it.

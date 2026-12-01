@@ -53,7 +53,7 @@ DEBUG_APP = DERIVED / "Build" / "Products" / "Debug" / APP_NAME
 RELEASE_APP = DERIVED_RELEASE / "Build" / "Products" / "Release" / APP_NAME
 
 # Commands that only read. Anything else is refused by run_cli().
-READ_ONLY_COMMANDS = {"--help", "help", "list", "list-orphaned", "installers", "purge"}
+READ_ONLY_COMMANDS = {"--help", "help", "list", "list-orphaned", "installers", "purge", "toolchains"}
 # Flags that would make a listed command move files. Refused by run_cli().
 WRITE_FLAGS = {"--yes", "-y"}
 
@@ -296,7 +296,7 @@ def point_app_at(home):
         sh(["defaults", "write", domain, key, "-array"])
 
 
-def run_cli(home, args, timeout=120):
+def run_cli(home, args, timeout=120, extra_env=None):
     """Run the built app's command line inside the fake home. Read-only only."""
     if not args or args[0] not in READ_ONLY_COMMANDS:
         raise SystemExit(f"refusing to run {args!r}: only {sorted(READ_ONLY_COMMANDS)} are allowed in the sandbox")
@@ -306,6 +306,7 @@ def run_cli(home, args, timeout=120):
         raise SystemExit(f"refusing to use {home} as a sandbox home: it is not under the temp directory")
     point_app_at(home)
     env = dict(os.environ, CFFIXED_USER_HOME=str(home), LLVM_PROFILE_FILE=str(STATE / "e2e.profraw"))
+    env.update(extra_env or {})
     proc = subprocess.run([str(app_binary(DEBUG_APP)), *args], env=env, text=True, cwd=home,
                           capture_output=True, timeout=timeout)
     return proc.returncode, proc.stdout + proc.stderr
@@ -444,6 +445,37 @@ def scenario_app_without_identifier_does_not_block(home):
     return code == 0 and f"{SUPPORT}/com.example.gone" in found, f"exit {code}, found {sorted(found)}"
 
 
+def scenario_toolchains_listed(home):
+    # A Python installed by uv with a tool built on it, and a Rust toolchain
+    # whose manager is gone. PATH is fixed so the result doesn't depend on
+    # which managers this machine has.
+    python = home / ".local/share/uv/python/cpython-3.12.4-macos-aarch64-none"
+    (python / "bin").mkdir(parents=True)
+    (python / "bin" / "python3").write_text("#!/bin/sh\n")
+    tool = home / ".local/share/uv/tools/httpie"
+    tool.mkdir(parents=True)
+    (tool / "pyvenv.cfg").write_text(f"home = {python}/bin\n")
+    toolchain = home / ".rustup/toolchains/stable-aarch64-apple-darwin"
+    (toolchain / "bin").mkdir(parents=True)
+    (toolchain / "bin" / "rustc").write_text("#!/bin/sh\n")
+    (home / "Projects").mkdir()
+    code, output = run_cli(home, ["toolchains", "--json", "--no-sizes", "--path", str(home / "Projects")],
+                           extra_env={"PATH": "/usr/bin:/bin"})
+    report = json_report(output) or {}
+    installs = {os.path.relpath(os.path.realpath(item["path"]), home): item for item in report.get("installs", [])
+                if os.path.realpath(item["path"]).startswith(str(home) + "/")}
+    left_behind = {os.path.relpath(os.path.realpath(path), home)
+                   for finding in report.get("findings", []) if finding.get("kind") == "orphaned_toolchain"
+                   for path in finding.get("paths", []) if os.path.realpath(path).startswith(str(home) + "/")}
+    uv_python = installs.get(os.path.relpath(python, home), {})
+    ok = (code == 0
+          and uv_python.get("version") == "3.12.4" and uv_python.get("source_name") == "uv"
+          and any(user.get("kind") == "tool" and "httpie" in user.get("name", "") for user in uv_python.get("users", []))
+          and os.path.relpath(toolchain, home) in installs
+          and os.path.relpath(toolchain, home) in left_behind)
+    return ok, f"exit {code}, installs {sorted(installs)}, left behind {sorted(left_behind)}"
+
+
 # name, feature, function. The verify skill's table lists these by feature.
 SCENARIOS = [
     ("cli-help", "CLI: help", scenario_help),
@@ -453,6 +485,7 @@ SCENARIOS = [
     ("cli-installed-app-data-not-orphaned", "CLI: list-orphaned", scenario_installed_app_data_not_orphaned),
     ("cli-installers-listed", "CLI: installers", scenario_installers_listed),
     ("cli-purge-build-folders", "CLI: purge", scenario_purge_build_folders),
+    ("cli-toolchains-listed", "CLI: toolchains", scenario_toolchains_listed),
     ("cli-unreadable-app-refuses-orphan-scan", "CLI: list-orphaned", scenario_unreadable_app_refuses_orphan_scan),
     ("cli-app-without-identifier-does-not-block", "CLI: list-orphaned", scenario_app_without_identifier_does_not_block),
 ]

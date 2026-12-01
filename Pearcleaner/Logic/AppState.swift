@@ -737,6 +737,7 @@ enum CurrentPage: Int, CaseIterable, Identifiable {
     case packages = 6
     case plugins = 7
     case services = 8
+    case toolchains = 11
     case updater = 9
 
     var id: Int { rawValue }
@@ -781,6 +782,8 @@ enum CurrentPage: Int, CaseIterable, Identifiable {
             return (String(localized: "Plugins"), "puzzlepiece")
         case .services:
             return (String(localized: "Services"), "gearshape.2")
+        case .toolchains:
+            return (String(localized: "Toolchains"), "wrench.and.screwdriver")
         case .updater:
             return (String(localized: "Updater"), "arrow.down.circle")
         }

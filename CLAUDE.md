@@ -13,6 +13,8 @@ python3 scripts/verify.py install-hooks   # once per clone: turn on the commit g
 
 Use the `verify` skill before committing code or calling a change done. It explains the tiers, the sandbox, and which kind of test to add.
 
+The Toolchains page (language installs, what runs, what uses them) is described in `docs/toolchains.md`, including how to add a language. It is read-only: keep it that way until removal is designed.
+
 ## Rules
 
 - This app deletes files, sometimes as root. Never run `remove-orphaned`, `uninstall` or `uninstall-all` to try something out. Tests build their own folders under the temp directory and never touch the real home folder.

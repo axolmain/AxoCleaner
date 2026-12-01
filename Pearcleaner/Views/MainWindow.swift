@@ -95,6 +95,11 @@ struct MainWindow: View {
                             InstallersView()
                         }
 
+                    case .toolchains:
+                        withConsole {
+                            ToolchainsView()
+                        }
+
                     case .homebrew:
                         HomebrewView()
                             .environmentObject(brewManager)
@@ -210,7 +215,7 @@ struct MainWindow: View {
                     let available = Set(CurrentPage.availablePages)
                     utilityMenuSection("App Tools", pages: [.applications, .updater, .orphans], available: available)
                     utilityMenuSection("File Tools", pages: [.fileSearch, .lipo], available: available)
-                    utilityMenuSection("System & Development", pages: [.packages, .services, .plugins, .homebrew, .development], available: available)
+                    utilityMenuSection("System & Development", pages: [.packages, .services, .plugins, .homebrew, .development, .toolchains], available: available)
                 } label: {
                     HStack {
                         Image(systemName: appState.currentPage.icon)
