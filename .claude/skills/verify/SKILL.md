@@ -48,6 +48,8 @@ What is covered today:
 | `toolchains`: lists a language install with what uses it, and reports a toolchain whose manager is gone | e2e `cli-toolchains-listed` |
 | Toolchains: which install a command runs, users, leftovers, version files, `global.json` SDK choice | `ToolchainScanTests` |
 | Scans list a root-only folder through the helper; the helper's lister refuses symlinks, odd paths and huge folders | `ScanDirectoryListingTests` |
+| App scan folder walk: depth, skipped system folders, strict versus enhanced matching | `AppScanWalkTests` |
+| Remembered folder listings: reused only while a folder is unchanged, symlinks re-checked, same answer as the plain reader | `ScanListingCacheTests` |
 | Name matching, version ordering | `NamingPropertyTests` |
 | Everything else in `PearcleanerTests/` | unit tests |
 

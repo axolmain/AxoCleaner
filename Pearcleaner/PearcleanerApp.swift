@@ -65,6 +65,12 @@ struct PearcleanerApp: App {
                 .environmentObject(updater)
                 .environmentObject(selfUpdater)
                 .environmentObject(permissionManager)
+                .task {
+                    // Read the folders an app scan visits now, so the first click is fast.
+                    ScanListingCache.shared.prewarm(
+                        roots: locations.apps.paths, skipping: skipDeepSearch,
+                        privilegedLister: ScanDirectoryReader.privilegedLister)
+                }
 
         }
         .windowStyle(.hiddenTitleBar)

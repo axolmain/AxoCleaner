@@ -41,6 +41,9 @@ class AppPathFinder {
     private var completion: (() -> Void)?
     private let scanID: UUID?
     private var unreadablePaths = Set<String>()
+    private var stageTimer = ScanStageTimer()
+    /// How long the last finished scan took, stage by stage. For the console and for timing checks.
+    private(set) var lastScanTimings = ""
 
     private var shouldStop: Bool {
         guard let scanID, let appState else { return false }
@@ -63,6 +66,14 @@ class AppPathFinder {
 
     // Use a Set for fast membership testing
     private var collectionSet: Set<URL> = []
+    /// The paths in `collectionSet`, for the membership test in the scan's
+    /// hot loop, where hashing a URL per entry was a measurable cost.
+    private var collectedPaths = Set<String>()
+    private let collectedPathsLock = NSLock()
+    /// The sensitivity this scan runs at, read once. Reading the setting
+    /// costs a preferences lookup, and matching asked for it per entry.
+    private var scanSensitivity: SearchSensitivityLevel = .strict
+    private var applicableConditions: [Condition] = []
 
     // Change from lazy var to regular property initialized in init
     private let cachedIdentifiers: (formattedBundleId: String, bundleLastTwoComponents: String, formattedAppName: String, formattedAppNameStripped: String?, appNameLettersOnly: String, pathComponentName: String, useBundleIdentifier: Bool, formattedCompanyName: String?, formattedEntitlements: [String], formattedTeamIdentifier: String?, formattedBaseBundleId: String?)
@@ -143,6 +154,12 @@ class AppPathFinder {
         }()
 
         self.cachedIdentifiers = (formattedBundleId, bundleLastTwoComponents, formattedAppName, formattedAppNameStripped, appNameLettersOnly, pathComponentName, useBundleIdentifier, formattedCompanyName, formattedEntitlements, formattedTeamIdentifier, formattedBaseBundleId)
+        self.scanSensitivity = effectiveSensitivityLevel
+        // Which special-case rules apply depends only on the app, so work it
+        // out once instead of once per scanned entry.
+        self.applicableConditions = useBundleIdentifier
+            ? conditions.filter { formattedBundleId.contains($0.bundle_id) }
+            : []
     }
 
     /// Uses Launch Services to protect identifier-scoped data still used by another copy.
@@ -187,63 +204,65 @@ class AppPathFinder {
     private func processLocation(_ location: String, currentDepth: Int, maxDepth: Int, isLibraryRootSearch: Bool = false) {
         guard !shouldStop else { return }
         do {
-            let contents = try ScanDirectoryReader.entries(atPath: location)
+            let contents = try ScanDirectoryReader.items(atPath: location)
             var localResults: [URL] = []
-            var subdirectoriesToSearch: [URL] = []
+            var subdirectoriesToSearch: [String] = []
 
+            // This loop runs for every entry of every scanned folder, well over
+            // a hundred thousand times per scan. It works on plain path strings
+            // and builds a URL only for an entry that matched.
             let locationURL = URL(fileURLWithPath: location)
+            let locationPath = locationURL.path
             for entry in contents {
                 guard !shouldStop else { return }
-                let scannedItem = entry.name
-                let scannedItemURL = locationURL.appending(path: scannedItem, directoryHint: .notDirectory)
-                let isDirectory = entry.isDirectory
-                let normalizedItemName: String
-                if isDirectory || scannedItemURL.pathExtension.isEmpty {
-                    // It's a directory or has no extension - don't remove anything
-                    normalizedItemName = scannedItem.pearFormat()
-                } else {
-                    // It's a file with an extension - remove the extension
-                    normalizedItemName = (scannedItem as NSString).deletingPathExtension.pearFormat()
+                let itemPath = locationPath + "/" + entry.name
+                // A folder or extensionless file keeps its whole name; any other file loses its extension.
+                let normalizedItemName = entry.normalizedName
+                if shouldSkipItem(normalizedItemName, itemPath: itemPath) { continue }
+
+                if specificCondition(normalizedItemName: normalizedItemName, itemPath: itemPath, itemName: entry.name) {
+                    // A matching child does not establish ownership of its parent.
+                    localResults.append(locationURL.appending(path: entry.name, directoryHint: .notDirectory))
                 }
-                do {
-                    if shouldSkipItem(normalizedItemName, at: scannedItemURL) { continue }
 
-                    if specificCondition(normalizedItemName: normalizedItemName, scannedItemURL: scannedItemURL) {
-                        // A matching child does not establish ownership of its parent.
-                        localResults.append(scannedItemURL)
-                    }
-
-                    // If this is a directory and we haven't reached max depth, mark for recursive search
-                    // Skip directories in the exclusion list when doing Library root deep searches
-                    if isDirectory && currentDepth < maxDepth {
-                        // For Library root searches at depth 0, check if directory should be excluded from deep search
-                        if isLibraryRootSearch && currentDepth == 0 {
-                            let dirName = scannedItemURL.lastPathComponent
-                            if !skipDeepSearch.contains(dirName) {
-                                subdirectoriesToSearch.append(scannedItemURL)
-                            }
-                        } else {
-                            subdirectoriesToSearch.append(scannedItemURL)
-                        }
+                // If this is a directory and we haven't reached max depth, mark for recursive search.
+                // For Library root searches at depth 0, skip the system folders excluded from deep search.
+                if entry.isDirectory && currentDepth < maxDepth {
+                    if !(isLibraryRootSearch && currentDepth == 0 && skipDeepSearch.contains(entry.name)) {
+                        subdirectoriesToSearch.append(itemPath)
                     }
                 }
             }
 
-            collectionAccessQueue.sync {
-                collectionSet.formUnion(localResults)
+            if !localResults.isEmpty {
+                let found = collectionAccessQueue.sync {
+                    collectionSet.formUnion(localResults)
+                    return collectionSet.count
+                }
+                collectedPathsLock.lock()
+                collectedPaths.formUnion(localResults.map(\.path))
+                collectedPathsLock.unlock()
+                publishProgress(String(localized: "Searching app files…"), found: found)
             }
-            let found = collectionAccessQueue.sync { collectionSet.count }
-            publishProgress(String(localized: "Searching app files…"), found: found)
 
             // Recursively search subdirectories if we haven't reached max depth
             if currentDepth < maxDepth {
                 for subdirectory in subdirectoriesToSearch {
-                    processLocation(subdirectory.path, currentDepth: currentDepth + 1, maxDepth: maxDepth, isLibraryRootSearch: isLibraryRootSearch)
+                    processLocation(subdirectory, currentDepth: currentDepth + 1, maxDepth: maxDepth, isLibraryRootSearch: isLibraryRootSearch)
                 }
             }
         } catch {
             recordReadFailure(error, at: location)
         }
+    }
+
+    /// Walks `roots` the way a scan walks its locations and returns what
+    /// matched this app. Lets tests run the walk on folders of their own.
+    func matches(inFolders roots: [String]) -> Set<URL> {
+        for root in roots {
+            processLocation(root, currentDepth: 0, maxDepth: 2, isLibraryRootSearch: true)
+        }
+        return collectionAccessQueue.sync { collectionSet }
     }
 
     // Asynchronous collection for GUI usage
@@ -271,18 +290,17 @@ class AppPathFinder {
     }
 
     // Skip items based on conditions and membership in collectionSet
-    private func shouldSkipItem(_ normalizedItemName: String, at scannedItemURL: URL) -> Bool {
-        var containsItem = false
-        collectionAccessQueue.sync {
-            containsItem = self.collectionSet.contains(scannedItemURL)
-        }
+    private func shouldSkipItem(_ normalizedItemName: String, itemPath: String) -> Bool {
+        collectedPathsLock.lock()
+        let containsItem = collectedPaths.contains(itemPath)
+        collectedPathsLock.unlock()
         if containsItem {
             return true
         }
         for skipCondition in skipConditions {
             // Check path-based exclusions first
             for skipPath in skipCondition.skipPaths {
-                if scannedItemURL.path.hasPrefix(skipPath) {
+                if itemPath.hasPrefix(skipPath) {
                     return true
                 }
             }
@@ -299,20 +317,20 @@ class AppPathFinder {
     }
 
     // Check if an item meets specific conditions using cached identifiers
-    private func specificCondition(normalizedItemName: String, scannedItemURL: URL) -> Bool {
+    private func specificCondition(normalizedItemName: String, itemPath: String, itemName: String) -> Bool {
         let cached = self.cachedIdentifiers
 
         // Special handling for Steam games: also check Desktop for shortcuts
-        if scannedItemURL.path.contains("/Desktop/") && scannedItemURL.pathExtension == "app" {
-            let desktopAppName = scannedItemURL.deletingPathExtension().lastPathComponent.pearFormat()
+        if itemPath.contains("/Desktop/") && (itemName as NSString).pathExtension == "app" {
+            let desktopAppName = (itemName as NSString).deletingPathExtension.pearFormat()
             if desktopAppName == cached.formattedAppName || desktopAppName == cached.appNameLettersOnly {
                 return true
             }
         }
 
         // Special handling for Steam game main folder
-        if self.appInfo.steam && scannedItemURL.path.contains("/Library/Application Support/Steam/steamapps/common/") {
-            let folderName = scannedItemURL.lastPathComponent.pearFormat()
+        if self.appInfo.steam && itemPath.contains("/Library/Application Support/Steam/steamapps/common/") {
+            let folderName = itemName.pearFormat()
             // Check if this folder matches the game name
             if folderName == cached.formattedAppName || folderName == cached.appNameLettersOnly {
                 return true
@@ -320,11 +338,11 @@ class AppPathFinder {
         }
 
         // Special handling for Steam game manifest files
-        if self.appInfo.steam && scannedItemURL.path.contains("/Library/Application Support/Steam/steamapps/") &&
-           scannedItemURL.lastPathComponent.hasPrefix("appmanifest_") && scannedItemURL.pathExtension == "acf" {
+        if self.appInfo.steam && itemPath.contains("/Library/Application Support/Steam/steamapps/") &&
+           itemName.hasPrefix("appmanifest_") && (itemName as NSString).pathExtension == "acf" {
 
             // Extract the game ID from the filename (e.g., "appmanifest_1289310.acf" -> "1289310")
-            let filename = scannedItemURL.lastPathComponent
+            let filename = itemName
             if let gameIdFromFile = extractGameId(from: filename) {
                 // Get the game ID from the Steam launcher's run.sh file
                 if let gameIdFromLauncher = getSteamGameId(from: self.appInfo.path) {
@@ -336,7 +354,7 @@ class AppPathFinder {
         // Check entitlements-based matching (using pre-formatted entitlements)
         // Strict: exact match only, Enhanced/Deep: contains match
         for entitlementFormatted in cached.formattedEntitlements {
-            let isMatch = effectiveSensitivityLevel == .strict
+            let isMatch = scanSensitivity == .strict
                 ? normalizedItemName == entitlementFormatted
                 : normalizedItemName.contains(entitlementFormatted)
 
@@ -345,14 +363,12 @@ class AppPathFinder {
             }
         }
 
-        for condition in conditions {
-            if cached.useBundleIdentifier && cached.formattedBundleId.contains(condition.bundle_id) {
-                if condition.exclude.contains(where: { normalizedItemName.contains($0) }) {
-                    return false
-                }
-                if condition.include.contains(where: { normalizedItemName.contains($0) }) {
-                    return true
-                }
+        for condition in applicableConditions {
+            if condition.exclude.contains(where: { normalizedItemName.contains($0) }) {
+                return false
+            }
+            if condition.include.contains(where: { normalizedItemName.contains($0) }) {
+                return true
             }
         }
         if self.appInfo.webApp {
@@ -360,7 +376,7 @@ class AppPathFinder {
         }
 
         let fullBundleMatch = normalizedItemName.contains(cached.formattedBundleId)
-        let sensitivity = effectiveSensitivityLevel == .strict
+        let sensitivity = scanSensitivity == .strict
 
         // Prevent false matches when cached values are empty strings
         let appNameMatch = !cached.formattedAppName.isEmpty && (sensitivity ? normalizedItemName == cached.formattedAppName : normalizedItemName.contains(cached.formattedAppName))
@@ -369,7 +385,7 @@ class AppPathFinder {
 
         // Bundle ID component matching (Enhanced/Deep levels only)
         let twoComponentMatch: Bool
-        if effectiveSensitivityLevel != .strict {
+        if scanSensitivity != .strict {
             twoComponentMatch = normalizedItemName.contains(cached.bundleLastTwoComponents)
         } else {
             twoComponentMatch = false
@@ -377,7 +393,7 @@ class AppPathFinder {
 
         // Company name matching (Deep level only)
         let companyMatch: Bool
-        if effectiveSensitivityLevel == .deep, let company = cached.formattedCompanyName, !company.isEmpty {
+        if scanSensitivity == .deep, let company = cached.formattedCompanyName, !company.isEmpty {
             companyMatch = normalizedItemName.contains(company)
         } else {
             companyMatch = false
@@ -385,7 +401,7 @@ class AppPathFinder {
 
         // Team identifier matching (Deep level only)
         let teamIdMatch: Bool
-        if effectiveSensitivityLevel == .deep, let teamId = cached.formattedTeamIdentifier, !teamId.isEmpty {
+        if scanSensitivity == .deep, let teamId = cached.formattedTeamIdentifier, !teamId.isEmpty {
             teamIdMatch = normalizedItemName.contains(teamId)
         } else {
             teamIdMatch = false
@@ -403,7 +419,7 @@ class AppPathFinder {
         // Stripped app name matching (Enhanced/Deep only)
         // Matches files with version-stripped names: "Bartender 6" → also matches "bartender" files
         let strippedAppNameMatch: Bool
-        if effectiveSensitivityLevel != .strict, let stripped = cached.formattedAppNameStripped, !stripped.isEmpty {
+        if scanSensitivity != .strict, let stripped = cached.formattedAppNameStripped, !stripped.isEmpty {
             strippedAppNameMatch = normalizedItemName.contains(stripped)
         } else {
             strippedAppNameMatch = false
@@ -629,6 +645,7 @@ class AppPathFinder {
                 GlobalConsoleManager.shared.appendOutput("Running Spotlight supplemental search...\n", source: CurrentPage.applications.title)
             }
             let spotlightResults = self.spotlightSupplementalPaths()
+            self.stageTimer.mark("Spotlight")
             guard !self.shouldStop else { return }
             let spotlightOnly = spotlightResults.filter { !self.collectionSet.contains($0) }
 
@@ -642,6 +659,7 @@ class AppPathFinder {
 
             tempCollection.append(contentsOf: self.fetchAssociatedZombieFiles())
             let filteredCollection = self.filterCollection(tempCollection)
+            self.stageTimer.mark("filtering")
 
             Task { @MainActor in
                 GlobalConsoleManager.shared.appendOutput("Calculating file sizes for \(filteredCollection.count) items...\n", source: CurrentPage.applications.title)
@@ -703,33 +721,22 @@ class AppPathFinder {
 
         var fileSize: [URL: Int64] = [:]
         var fileIcon: [URL: NSImage?] = [:]
-        let chunks = createOptimalChunks(from: sortedCollection)
-        let queue = DispatchQueue(label: "size-calculation", qos: .userInitiated, attributes: .concurrent)
-        let group = DispatchGroup()
-
-        for chunk in chunks {
-            group.enter()
-            queue.async {
-                var localFileSize: [URL: Int64] = [:]
-                var localFileIcon: [URL: NSImage?] = [:]
-
-                for path in chunk {
-                    if self.shouldStop { break }
-                    let size = spotlightSizeForURL(path)
-                    localFileSize[path] = size
-                    localFileIcon[path] = self.getSmartIcon(for: path)
-                }
-
-                // Merge results safely
-                DispatchQueue.main.sync {
-                    fileSize.merge(localFileSize) { $1 }
-                    fileIcon.merge(localFileIcon) { $1 }
-                }
-                group.leave()
-            }
+        // One task per item: a single large folder no longer holds up the
+        // others queued behind it in the same batch.
+        let resultsLock = NSLock()
+        DispatchQueue.concurrentPerform(iterations: sortedCollection.count) { index in
+            if self.shouldStop { return }
+            let path = sortedCollection[index]
+            let size = spotlightSizeForURL(path)
+            let icon = self.getSmartIcon(for: path)
+            resultsLock.lock()
+            fileSize[path] = size
+            fileIcon[path] = icon
+            resultsLock.unlock()
         }
-        group.wait()
         guard !shouldStop else { return }
+        stageTimer.mark("sizes")
+        let timings = stageTimer.summary
         let arch = checkAppBundleArchitecture(at: self.appInfo.path.path)
         let ownedPaths = Set(ownedFiles.map(\.path))
         let verifiedItems = Set(fileSize.keys.filter { ownedPaths.contains($0.path) })
@@ -754,6 +761,8 @@ class AppPathFinder {
             let totalSize = fileSize.values.reduce(0, +)
             let sizeString = ByteCountFormatter.string(fromByteCount: totalSize, countStyle: .file)
             GlobalConsoleManager.shared.appendOutput("✓ Found \(fileSize.count) items (\(sizeString))\n", source: CurrentPage.applications.title)
+            GlobalConsoleManager.shared.appendOutput("Scan took \(timings)\n", source: CurrentPage.applications.title)
+            self.lastScanTimings = timings
 
             self.completion?()
         }
@@ -761,15 +770,18 @@ class AppPathFinder {
 
     // Public method for GUI
     func findPaths() {
-        Task(priority: .background) {
+        Task(priority: .userInitiated) {
             guard !self.shouldStop else { return }
             self.publishProgress(String(localized: "Searching app files…"))
             await GlobalConsoleManager.shared.appendOutput("Searching for files related to \(self.appInfo.appName)...\n", source: CurrentPage.applications.title)
 
+            self.stageTimer = ScanStageTimer()
             self.ownedFiles = self.verifiedUninstallFiles()
+            self.stageTimer.mark("owned files")
             if !self.appInfo.webApp {
                 await GlobalConsoleManager.shared.appendOutput("Scanning \(self.locations.apps.paths.count) system locations...\n", source: CurrentPage.applications.title)
                 self.collectLocations()
+                self.stageTimer.mark("folders")
             }
             self.finalizeCollection()
         }
@@ -835,4 +847,23 @@ private func spotlightSizeForURL(_ url: URL) -> Int64 {
 
     // Fallback to manual calculation if Spotlight has no data
     return totalSizeOnDisk(for: url)
+}
+
+/// Times the stages of one scan so a slow one can be explained.
+struct ScanStageTimer {
+    private let start = Date()
+    private var last = Date()
+    private var stages: [(String, TimeInterval)] = []
+
+    mutating func mark(_ stage: String) {
+        let now = Date()
+        stages.append((stage, now.timeIntervalSince(last)))
+        last = now
+    }
+
+    var summary: String {
+        let total = String(format: "%.2fs", last.timeIntervalSince(start))
+        let parts = stages.map { String(format: "%@ %.2fs", $0.0, $0.1) }.joined(separator: ", ")
+        return "\(total) (\(parts))"
+    }
 }
