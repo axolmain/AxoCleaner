@@ -168,6 +168,8 @@ enum InstallerSweeper {
         } else {
             size = Int64(values.fileSize ?? 0)
         }
+        // Nothing to reclaim: an empty file, or a package whose contents are online-only.
+        guard size > 0 else { return nil }
         return InstallerItem(
             url: url,
             kind: kind,

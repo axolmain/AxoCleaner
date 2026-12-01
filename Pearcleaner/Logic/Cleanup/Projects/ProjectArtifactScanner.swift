@@ -18,7 +18,13 @@ enum ProjectPurgeSettings {
 
     static let defaultActivityDays = 7
     static let defaultScanFolders = [
-        "~/Developer", "~/Projects", "~/Code", "~/src", "~/dev", "~/Repos", "~/Workspace", "~/Documents/GitHub"
+        "~/Developer", "~/Projects", "~/Code", "~/src", "~/dev", "~/Repos", "~/Workspace", "~/Documents/GitHub",
+    ] + jetBrainsProjectFolders
+
+    /// Where each JetBrains IDE (and Android Studio) creates new projects by default.
+    static let jetBrainsProjectFolders = [
+        "~/IdeaProjects", "~/PycharmProjects", "~/WebstormProjects", "~/GolandProjects", "~/CLionProjects",
+        "~/RiderProjects", "~/PhpstormProjects", "~/RubymineProjects", "~/RustroverProjects", "~/AndroidStudioProjects",
     ]
 
     static var scanFolders: [String] {

@@ -73,7 +73,7 @@
 1. **Deletion:** move to Trash with undo, plus an "empty these from Trash now" action.
 2. **Which folders qualify:** inside a git repo, only what git ignores and doesn't track. Outside git, a marker file is required.
 3. **`~/Library/CloudStorage`:** off by default, opt-in only.
-4. **Scan folders:** a fixed default list plus folders the user adds. No auto-discovery.
+4. **Scan folders:** a fixed default list plus folders the user adds. No auto-discovery. The defaults include each JetBrains IDE's default project folder (`~/IdeaProjects`, `~/PycharmProjects`, `~/WebstormProjects`, `~/GolandProjects`, `~/CLionProjects`, `~/RiderProjects`, `~/PhpstormProjects`, `~/RubymineProjects`, `~/RustroverProjects`) and `~/AndroidStudioProjects`.
 5. **Activity window:** 7 days by default, configurable in settings.
 6. **In-use checks:** both the running-process check and the LaunchAgent check ship in the first version.
 7. **Global Xcode `DerivedData`:** stays in the existing Xcode entry of the dev cleaner, not in Projects.

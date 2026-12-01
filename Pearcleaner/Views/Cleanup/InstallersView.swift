@@ -23,7 +23,7 @@ struct InstallersView: View {
         var title: String {
             switch self {
             case .installed: return String(localized: "Already Installed")
-            case .old: return String(localized: "Older Than \(InstallerSweeper.oldAfterDays) Days")
+            case .old: return String(localized: "\(InstallerSweeper.oldAfterDays) Days or Older")
             case .other: return String(localized: "Other Installers")
             }
         }
