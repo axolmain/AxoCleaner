@@ -56,6 +56,7 @@ What is covered today:
 | An app's last scan is shown again only within a minute, at the same sensitivity and app version | `RecentAppScansTests` |
 | Outdated Homebrew packages are tracked by name and kind, so a formula and cask sharing a name stay separate | `HomebrewOutdatedIndexTests` |
 | Name matching, version ordering | `NamingPropertyTests` |
+| Tests leave no preference files in the real `~/Library/Preferences` | the unit test step fails if a `<Name>Tests.<UUID>.plist` appears during the run |
 | Everything else in `PearcleanerTests/` | unit tests |
 
 The app's windows (app list, Orphaned Files, Homebrew, Updater, Lipo, Services, Packages, Plugins, File Search, Toolchains), Sentinel, the Finder extension, the privileged helper and deep links have no automated end-to-end check. For a change there, build with `quick`, open `.verify/derived/Build/Products/Debug/AxoCleaner.app`, exercise the changed screen and report what you saw. The Debug build has its own identity and settings, but it sees the real home folder: look, do not delete. If you could not check something, say so plainly instead of implying it was checked.
@@ -69,7 +70,7 @@ Add the check that would have caught the bug, in the same change as the fix. Rea
 - **Differential test** (`assertSameBehaviour`, same file): when rewriting or optimising code that already works. Keep the old version as the reference and require the new one to match it on generated inputs. List intended differences in `approved` with a comment saying why. Delete the old version, and the test, once the new one has earned trust.
 - **Unit test**: for one specific case worth pinning, especially the exact input from a bug report.
 
-Tests that touch the file system build their own folders under the temp directory.
+Tests that touch the file system build their own folders under the temp directory. Tests that need their own `UserDefaults` use `InMemoryDefaults` (`PearcleanerTests/TestDefaults.swift`), never `UserDefaults(suiteName:)`: a suite writes a file into the real Library that cannot be cleaned up from inside the test.
 
 ## When a check fails
 

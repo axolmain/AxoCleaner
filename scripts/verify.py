@@ -190,7 +190,17 @@ def step_identity(app, configuration):
     return result(f"identity ({configuration})", code == 0, seconds, "", log)
 
 
+def test_preference_files():
+    """Preference files a test suite made: "<Something>Tests.<UUID>.plist" in the real Library.
+
+    Tests that need their own defaults create a suite with such a name. The
+    file must be gone when the tests finish.
+    """
+    return set(Path.home().glob("Library/Preferences/*Tests.*-*-*-*-*.plist"))
+
+
 def step_unit_tests():
+    before = test_preference_files()
     code, log, seconds = run_logged(
         "unit-tests", xcodebuild("test-without-building", "Pearcleaner Debug", "Debug", DERIVED), 1800)
     summary = tail_matching(log, ["Executed "], 1)
@@ -201,6 +211,12 @@ def step_unit_tests():
         extra["failures"] = failures
         for line in failures:
             print(f"         {line}")
+    left_behind = sorted(path.name for path in test_preference_files() - before)
+    if left_behind:
+        suites = sorted({name.split(".")[0] for name in left_behind})
+        detail += f"; left {len(left_behind)} preference files in ~/Library/Preferences from {', '.join(suites)}"
+        extra["left_behind"] = left_behind[:20]
+        code = code or 1
     return result("unit tests", code == 0 and bool(summary), seconds, detail, log, extra)
 
 

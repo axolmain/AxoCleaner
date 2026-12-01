@@ -534,10 +534,8 @@ final class UpdateManagerSourceTests: XCTestCase {
     private func manager(ignored: [String: [String: String?]] = [:],
                          openURL: @escaping (URL) -> Bool = { _ in true },
                          nativeUpdate: UpdateManager.NativeUpdate? = nil) -> UpdateManager {
-        let suiteName = "UpdateManagerSourceTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
+        let defaults = InMemoryDefaults()
         defaults.set(try! JSONEncoder().encode(ignored), forKey: "settings.updater.ignoredAppsData")
-        addTeardownBlock { defaults.removePersistentDomain(forName: suiteName) }
         return UpdateManager(defaults: defaults, observesAppLoading: false, openURL: openURL,
                              nativeUpdate: nativeUpdate, refreshUpdatedApp: { _ in })
     }

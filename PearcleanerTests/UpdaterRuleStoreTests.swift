@@ -155,9 +155,7 @@ final class UpdaterRuleStoreTests: XCTestCase {
     private let defaultsSuite = "UpdaterRuleStoreTests.\(UUID().uuidString)"
 
     private func temporaryDefaults() -> UserDefaults {
-        let defaults = UserDefaults(suiteName: defaultsSuite)!
-        defaults.removePersistentDomain(forName: defaultsSuite)
-        return defaults
+        InMemoryDefaults()
     }
 
     private static func response(_ data: Data, request: URLRequest, status: Int = 200) -> (Data, HTTPURLResponse) {
