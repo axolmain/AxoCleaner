@@ -17,6 +17,7 @@ public protocol HelperToolProtocol {
     func ping(withReply reply: @escaping (Bool, String) -> Void)
     func moveItem(atPath sourcePath: String, toPath destinationPath: String, withReply reply: @escaping (Bool, String) -> Void)
     func runCommand(command: String, withReply reply: @escaping (Bool, String) -> Void)
+    func listDirectory(atPath path: String, withReply reply: @escaping (Bool, [String], [String], String) -> Void)
     func runThinning(atPath: String, withReply reply: @escaping (Bool, String) -> Void)
     func runBundleThinning(bundlePath: String, withReply reply: @escaping (Bool, String, [String: UInt64]) -> Void)
 }
@@ -290,18 +291,41 @@ class HelperToolManager: ObservableObject {
 
 
     // Create/reuse XPC connection
+    // Scans ask for the connection from several threads at once.
+    private let connectionLock = NSLock()
+
     private func getConnection() -> NSXPCConnection? {
+        connectionLock.lock()
+        defer { connectionLock.unlock() }
         if let connection = helperConnection {
             return connection
         }
         let connection = NSXPCConnection(machServiceName: helperToolIdentifier, options: .privileged)
         connection.remoteObjectInterface = NSXPCInterface(with: HelperToolProtocol.self)
         connection.invalidationHandler = { [weak self] in
-            self?.helperConnection = nil
+            guard let self else { return }
+            self.connectionLock.lock()
+            self.helperConnection = nil
+            self.connectionLock.unlock()
         }
         connection.resume()
         helperConnection = connection
         return connection
+    }
+
+    /// Lists a folder the app may not open, through the helper. Waits for the
+    /// answer, so call it from a background thread. Returns nil when the
+    /// helper is off, unreachable or could not read the folder either.
+    func listDirectory(atPath path: String) -> [ScanDirectoryEntry]? {
+        guard isHelperToolInstalled, let connection = getConnection() else { return nil }
+        var entries: [ScanDirectoryEntry]?
+        let proxy = connection.synchronousRemoteObjectProxyWithErrorHandler { _ in } as? HelperToolProtocol
+        proxy?.listDirectory(atPath: path) { success, names, directories, _ in
+            guard success else { return }
+            let directories = Set(directories)
+            entries = names.map { ScanDirectoryEntry(name: $0, isDirectory: directories.contains($0)) }
+        }
+        return entries
     }
 
 

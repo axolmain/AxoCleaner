@@ -13,6 +13,8 @@
 		019FEFEB0000000000000001 /* UserDefaultsTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 019FEFEB0000000000000002 /* UserDefaultsTransfer.swift */; };
 		C707E2942EAF217200AAD817 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = C707E2932EAF217200AAD817 /* Sparkle */; };
 		C71449E52DA826610032B295 /* Lipo.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7C90DD22DA81C590056769A /* Lipo.swift */; };
+		A80C1EB12F0C000100A0C1EA /* ScanDirectoryListing.swift in Sources */ = {isa = PBXBuildFile; fileRef = A80C1EB02F0C000100A0C1EA /* ScanDirectoryListing.swift */; };
+		A80C1EB22F0C000100A0C1EA /* ScanDirectoryListing.swift in Sources */ = {isa = PBXBuildFile; fileRef = A80C1EB02F0C000100A0C1EA /* ScanDirectoryListing.swift */; };
 		C7149E792E68DE7E00A15356 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C7149E782E68DE7E00A15356 /* Localizable.xcstrings */; };
 		C72893052AFD42E600C8C1CD /* DeepLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = C72893042AFD42E600C8C1CD /* DeepLink.swift */; };
 		C72893122AFD51EA00C8C1CD /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = C72893112AFD51EA00C8C1CD /* main.swift */; };
@@ -173,6 +175,7 @@
 		C7BB99282E8AF1CB007BBB81 /* PluginsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluginsView.swift; sourceTree = "<group>"; };
 		C7BB992E2E8B225F007BBB81 /* FileSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileSearchView.swift; sourceTree = "<group>"; };
 		C7C90DD22DA81C590056769A /* Lipo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lipo.swift; sourceTree = "<group>"; };
+		A80C1EB02F0C000100A0C1EA /* ScanDirectoryListing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanDirectoryListing.swift; sourceTree = "<group>"; };
 		C7CC10E32E9473480057B7E2 /* ProcessEnv.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessEnv.swift; sourceTree = "<group>"; };
 		C7D31D502AFF00F300C7ED9E /* Locations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Locations.swift; sourceTree = "<group>"; };
 		C7DD49E92BAB4D8100CCBA16 /* AppInfoFetch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppInfoFetch.swift; sourceTree = "<group>"; };
@@ -318,6 +321,7 @@
 				C73545EA2D8496DA00A3DC0C /* HelperToolManager.swift */,
 				C78FF5E22EC1B1E100FC610A /* KeychainPasswordManager.swift */,
 				C7C90DD22DA81C590056769A /* Lipo.swift */,
+				A80C1EB02F0C000100A0C1EA /* ScanDirectoryListing.swift */,
 				C7D31D502AFF00F300C7ED9E /* Locations.swift */,
 				C77B90192AF1938F009CC655 /* Logic.swift */,
 				C78FF5E02EC1A3B400FC610A /* PasswordRequestHandler.swift */,
@@ -734,6 +738,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C71449E52DA826610032B295 /* Lipo.swift in Sources */,
+				A80C1EB22F0C000100A0C1EA /* ScanDirectoryListing.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -756,6 +761,7 @@
 				C77020292EA94D0A00240D58 /* FuzzySearch.swift in Sources */,
 				C7BB99292E8AF1CB007BBB81 /* PluginsView.swift in Sources */,
 				C7C90DD32DA81C5D0056769A /* Lipo.swift in Sources */,
+				A80C1EB12F0C000100A0C1EA /* ScanDirectoryListing.swift in Sources */,
 				C78FF5E32EC1B1E100FC610A /* KeychainPasswordManager.swift in Sources */,
 				C7A2A4D62DDB957D006E05E4 /* CLI.swift in Sources */,
 				C7D31D512AFF00F300C7ED9E /* Locations.swift in Sources */,

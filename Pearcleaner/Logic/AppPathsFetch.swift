@@ -187,29 +187,25 @@ class AppPathFinder {
     private func processLocation(_ location: String, currentDepth: Int, maxDepth: Int, isLibraryRootSearch: Bool = false) {
         guard !shouldStop else { return }
         do {
-            let contents = try FileManager.default.contentsOfDirectory(atPath: location)
+            let contents = try ScanDirectoryReader.entries(atPath: location)
             var localResults: [URL] = []
             var subdirectoriesToSearch: [URL] = []
 
-            // directoryHint: .notDirectory skips the implicit lstat that SwiftURL's default .inferFromPath
-            // performs on every appendingPathComponent call on macOS 26+. With thousands of entries to scan,
-            // those probe stats dominate runtime. The hint means hasDirectoryPath is always false, so the
-            // fileExists check below is the only reliable directory test for this URL.
             let locationURL = URL(fileURLWithPath: location)
-            for scannedItem in contents {
+            for entry in contents {
                 guard !shouldStop else { return }
+                let scannedItem = entry.name
                 let scannedItemURL = locationURL.appending(path: scannedItem, directoryHint: .notDirectory)
-                var isDirectory: ObjCBool = false
-                let itemExists = FileManager.default.fileExists(atPath: scannedItemURL.path, isDirectory: &isDirectory)
+                let isDirectory = entry.isDirectory
                 let normalizedItemName: String
-                if isDirectory.boolValue || scannedItemURL.pathExtension.isEmpty {
+                if isDirectory || scannedItemURL.pathExtension.isEmpty {
                     // It's a directory or has no extension - don't remove anything
                     normalizedItemName = scannedItem.pearFormat()
                 } else {
                     // It's a file with an extension - remove the extension
                     normalizedItemName = (scannedItem as NSString).deletingPathExtension.pearFormat()
                 }
-                if itemExists {
+                do {
                     if shouldSkipItem(normalizedItemName, at: scannedItemURL) { continue }
 
                     if specificCondition(normalizedItemName: normalizedItemName, scannedItemURL: scannedItemURL) {
@@ -219,7 +215,7 @@ class AppPathFinder {
 
                     // If this is a directory and we haven't reached max depth, mark for recursive search
                     // Skip directories in the exclusion list when doing Library root deep searches
-                    if isDirectory.boolValue && currentDepth < maxDepth {
+                    if isDirectory && currentDepth < maxDepth {
                         // For Library root searches at depth 0, check if directory should be excluded from deep search
                         if isLibraryRootSearch && currentDepth == 0 {
                             let dirName = scannedItemURL.lastPathComponent

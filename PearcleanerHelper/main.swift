@@ -13,6 +13,7 @@ public protocol HelperToolProtocol {
     func ping(withReply reply: @escaping (Bool, String) -> Void)
     func moveItem(atPath sourcePath: String, toPath destinationPath: String, withReply reply: @escaping (Bool, String) -> Void)
     func runCommand(command: String, withReply reply: @escaping (Bool, String) -> Void)
+    func listDirectory(atPath path: String, withReply reply: @escaping (Bool, [String], [String], String) -> Void)
     func runThinning(atPath: String, withReply reply: @escaping (Bool, String) -> Void)
     func runBundleThinning(bundlePath: String, withReply reply: @escaping (Bool, String, [String: UInt64]) -> Void)
 }
@@ -93,6 +94,17 @@ class HelperToolDelegate: NSObject, NSXPCListenerDelegate, HelperToolProtocol {
         }
     }
     
+    // List a folder the app may not open itself. Read-only: replies with the
+    // entry names and which of them are folders.
+    func listDirectory(atPath path: String, withReply reply: @escaping (Bool, [String], [String], String) -> Void) {
+        do {
+            let entries = try ScanDirectoryListing.entries(atPath: path)
+            reply(true, entries.map(\.name), entries.filter(\.isDirectory).map(\.name), "Success")
+        } catch {
+            reply(false, [], [], "Could not list the folder: \(error)")
+        }
+    }
+
     // Execute the shell command and reply with output.
     func runCommand(command: String, withReply reply: @escaping (Bool, String) -> Void) {
         let process = Process()

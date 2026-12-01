@@ -41,6 +41,7 @@ struct FilesView: View {
     @ObservedObject private var consoleManager = GlobalConsoleManager.shared
     @State private var permissionsSheetWindow: NSWindow?
     @ObservedObject private var permissionManager = PermissionManagerLocal.shared
+    @ObservedObject private var helperToolManager = HelperToolManager.shared
 
     var body: some View {
 
@@ -272,11 +273,20 @@ struct FilesView: View {
                 .foregroundStyle(.orange)
             Text(permissionManager.shouldShowPermissionWarning
                  ? "Some locations could not be read. Grant Full Disk Access, then scan again."
-                 : "Some locations could not be read during this scan.")
+                 : helperToolManager.isHelperToolInstalled
+                    ? "Some locations could not be read during this scan."
+                    : "Some locations belong to the system or another user. Turn on the helper so they can be read, then scan again.")
                 .font(.callout)
             HStack {
                 if permissionManager.shouldShowPermissionWarning {
                     Button("Open Full Disk Access") { permissionManager.openFullDiskAccessSettings() }
+                } else if !helperToolManager.isHelperToolInstalled {
+                    Button("Turn On Helper") {
+                        Task {
+                            await helperToolManager.manageHelperTool(action: .install)
+                            refreshFiles()
+                        }
+                    }
                 }
                 Button("Scan Again") { refreshFiles() }
             }
