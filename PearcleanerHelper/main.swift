@@ -26,7 +26,10 @@ class HelperToolDelegate: NSObject, NSXPCListenerDelegate, HelperToolProtocol {
     override init() {
         do {
             let teamIdentifier = try CodesignCheck.codeSigningTeamIdentifierForSelf()
-            clientCodeSigningRequirement = "anchor apple generic and identifier \"\(AxoCleanerIdentity.bundleIdentifier)\" and certificate leaf[subject.OU] = \(teamIdentifier)"
+            guard let requirement = AxoCleanerIdentity.helperClientRequirement(teamIdentifier: teamIdentifier) else {
+                fatalError("Unexpected team identifier in the helper's own signature")
+            }
+            clientCodeSigningRequirement = requirement
         } catch {
             fatalError("Unable to establish the helper client identity: \(error)")
         }

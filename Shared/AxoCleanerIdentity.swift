@@ -22,6 +22,22 @@ enum AxoCleanerIdentity {
     #endif
 
     static let helperIdentifier = bundleIdentifier + ".Helper"
+
+    /// The code-signing rule the helper applies to every caller: this app,
+    /// signed by the given team. Returns nil for a team identifier that is
+    /// not plain letters and digits, so nothing unexpected reaches the rule.
+    ///
+    /// The team identifier is quoted. Unquoted, one that starts with a digit
+    /// is read as a malformed number, the rule is rejected, and the helper
+    /// aborts on its first connection.
+    static func helperClientRequirement(teamIdentifier: String) -> String? {
+        let allowed = teamIdentifier.unicodeScalars.allSatisfy {
+            $0.isASCII && (CharacterSet.alphanumerics.contains($0))
+        }
+        guard !teamIdentifier.isEmpty, allowed else { return nil }
+        return "anchor apple generic and identifier \"\(bundleIdentifier)\""
+            + " and certificate leaf[subject.OU] = \"\(teamIdentifier)\""
+    }
     static let sentinelIdentifier = bundleIdentifier + ".Sentinel"
     static let finderIdentifier = bundleIdentifier + ".FinderOpen"
     static let passwordRequest = bundleIdentifier + ".passwordRequest"
