@@ -6,13 +6,33 @@ AxoCleaner has two scans. The **app scan** runs when an app is selected and find
 
 The orphan scan reports every Library item no owner claims. That is only safe if the list of owners is complete: an owner the scan failed to see turns its live data into "orphans".
 
-- `OrphanOwnerInventoryLoader` builds the list before every scan, in the window and on the command line. Owners are installed apps and installed Homebrew formulae (read from each prefix's `Cellar`), since command-line tools have no app bundle to claim their data.
-- The scan refuses to run, and names what it could not read, when an app folder cannot be listed, an app bundle's identity cannot be read, or no apps are found at all.
+- `OrphanOwnerInventoryLoader` builds the list before every scan, in the window and on the command line.
+- The scan refuses to run, and names what it could not read, when an app folder, a `Cellar`, a command folder or a launch folder cannot be listed, an app bundle's identity cannot be read, or no apps are found at all.
 - A configured app folder that does not exist is not a failure, unless it is under `/Volumes`: that is a drive that is not plugged in, and the apps on it still own their data.
 - A bundle whose `Info.plist` parses but has no bundle identifier does not block the scan. It owns no identifier-named data.
-- `OrphanOwnership` matches an item by its own name only, never by the folders above it, and names shorter than five characters claim nothing.
 
-Known limits: an item whose name is shorter than the app's name is not matched (`jellyfin` against "Jellyfin Media Player"), and tools installed outside Homebrew have no owner the scan knows about.
+### Who counts as an owner
+
+| Owner | Read from | Why |
+| --- | --- | --- |
+| Installed apps | the configured app folders | the usual case |
+| Apps that come with macOS | `/System/Applications` | they are not in the user's app folders, and keep data under their own name (`Music`) |
+| Homebrew formulae | each prefix's `Cellar` | command-line tools have no app bundle |
+| Commands | Homebrew's `bin` and the per-user tool folders (`~/.local/bin`, `~/.cargo/bin`, `~/.dotnet/tools` and the like) | tools installed by a language's installer or by hand are neither apps nor formulae |
+| Launch agents and daemons | `~/Library/LaunchAgents`, `/Library/LaunchAgents`, `/Library/LaunchDaemons` | a job whose program still exists is in use, whatever it is called |
+
+### What an owner claims
+
+`OrphanOwnership` matches an item by its own name only, never by the folders above it.
+
+- **By containing the owner.** An item whose name contains an app's bundle identifier, name or an entitlement, or a formula's name, belongs to it. Names shorter than five characters claim nothing this way (`go` is inside `google`).
+- **By being the owner's name exactly.** An item whose whole name is an app's name, or one part of its bundle identifier, belongs to it, whatever the length: `zen` for `app.zen-browser.zen`, `Creality` for `com.creality.crealityprint`. Ordinary parts (`com`, `app`, `player`) claim nothing. Only known file extensions such as `.plist` are dropped first. Sharing a maker is not ownership: `com.maker.OtherApp` stays an orphan while `com.maker.ThisApp` is installed.
+- **By having a tool's name as a word.** A formula or command claims an item when it is one of the words in the item's name: `ms-playwright` for `playwright`. A trailing version is ignored (`pip3` claims `pip`).
+- **By being used by a launch job.** A job whose program exists owns its own file and every path it names: its program, arguments, log files and working folder. A job that cannot be read, or whose program is found through PATH, is kept.
+
+Each rule only ever keeps more. The cost is a missed orphan: a leftover that shares a word with some installed command stays unreported.
+
+Known limits: an item named after an app in some other way (an abbreviation, a product code) is not matched, and neither is a tool whose command is not in one of the folders above. Per-app exceptions go in `Conditions.swift`.
 
 ## The app scan
 

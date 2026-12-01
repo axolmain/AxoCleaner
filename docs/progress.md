@@ -6,6 +6,8 @@ What has changed in AxoCleaner since it branched from Onglai, and what is planne
 
 ### 2026-11-30
 
+- **The orphan scan no longer offers data that is still in use.** It listed a browser profile, running launch agents and tool caches. Apps with short names, apps that come with macOS, commands installed outside Homebrew and launch jobs whose program exists now count as owners.
+- **Tests no longer leave files in the real Library.** Two updater test classes left about 60 empty preference files per run; the unit test step now fails if any appear.
 - **Homebrew packages are tracked by name and kind.** Two outdated packages sharing a name (a formula and a cask) could crash the app, and one being outdated marked both. Upgrade and the forced uninstall now tell `brew` which kind they mean.
 - **The file list appears before the sizes.** Selecting an app shows its files as soon as they are found; sizes follow.
 - **A scan is kept for 60 seconds.** Clicking away from an app and back shows the scan again, with the selection, without rescanning.
