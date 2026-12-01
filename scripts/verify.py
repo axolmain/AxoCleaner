@@ -279,6 +279,9 @@ class sandbox_preferences:
         return self
 
     def __exit__(self, *_):
+        # Import merges into what is there, so a key the sandbox added would
+        # outlive the run. Clear the domain first.
+        sh(["defaults", "delete", debug_domain()])
         sh(["defaults", "import", debug_domain(), str(self.backup)])
         self.backup.unlink(missing_ok=True)
 
