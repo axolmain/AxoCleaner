@@ -70,6 +70,8 @@ Tests that touch the file system build their own folders under the temp director
 - The orphan scan also reads the real `/Library`, even in the sandbox. That is why the sandbox only allows `--help`, `list`, `list-orphaned`, and `installers`/`purge` without `--yes`. Never run `remove-orphaned`, `uninstall` or `uninstall-all` to test something, in the sandbox or outside it.
 - Sandbox output includes real `/Library` paths that differ per machine. Assert only on paths inside the sandbox home (`paths_in_home`).
 - The stamp covers the whole working tree, including untracked files. Any edit after a run, even to a comment, means the run no longer covers the tree.
-- New Swift files are picked up automatically: the project uses folder-synchronised groups, so there is no project file to edit.
+- Only one run at a time. Every worktree builds the same Debug app, and two of its test hosts cannot run together (the second fails with "test runner hung before establishing connection"). `verify.py` takes a machine-wide lock and waits its turn. Do not run `xcodebuild test` by hand alongside it.
+- The fake home does not redirect the app's preferences. The harness points the Debug build's preferences at the sandbox for each run and restores them afterwards (`sandbox_preferences`). A scenario that depends on a setting must set it the same way, never assume a default.
+- New Swift files are picked up automatically in most folders, but not directly inside `Pearcleaner/Logic/`. A new file there needs the four `project.pbxproj` entries an existing file in that folder has (copy the lines for `ReversePathsFetch.swift` with fresh IDs).
 - Builds here are unsigned (`CODE_SIGNING_ALLOWED=NO`). The privileged helper and anything that depends on a real signature cannot be exercised this way.
 - macOS prints paths under `/tmp` and `/var` in two forms. Compare with `os.path.realpath`, as `paths_in_home` does.

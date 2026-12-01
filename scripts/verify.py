@@ -18,10 +18,16 @@ ever reading or changing the developer's own Library. Only the read-only
 commands in READ_ONLY_COMMANDS may be run this way: the scan also looks at
 the real /Library, so a deleting command would act on real files.
 
+CFFIXED_USER_HOME does not move the app's preferences: they still come from
+the Debug build's real preferences domain. The harness therefore points that
+domain at the sandbox's own app folders for each run and puts the previous
+values back afterwards (see sandbox_preferences).
+
 The verify skill (.claude/skills/verify/SKILL.md) says when to use which tier.
 """
 
 import argparse
+import fcntl
 import hashlib
 import json
 import os
@@ -238,7 +244,8 @@ def make_app(folder, name, bundle_id):
 def make_home():
     """A fake home folder with one installed app, its data, and one orphan."""
     home = Path(os.path.realpath(tempfile.mkdtemp(prefix="axocleaner-verify-")))
-    for sub in ("Applications", "Library/Application Support", "Library/Caches", "Library/Preferences"):
+    for sub in ("Applications", "More Applications", "Library/Application Support", "Library/Caches",
+                "Library/Preferences"):
         (home / sub).mkdir(parents=True)
     make_app(home / "Applications", "Example Owner", "com.example.owner")
     for item in ("com.example.owner", "com.example.gone", "com.apple.fixtureprobe"):
@@ -246,6 +253,44 @@ def make_home():
         folder.mkdir()
         (folder / "data").write_text("fixture\n")
     return home
+
+
+def debug_domain():
+    """The Debug build's preferences domain. Separate from the installed app's."""
+    info = plistlib.loads((DEBUG_APP / "Contents" / "Info.plist").read_bytes())
+    domain = info["CFBundleIdentifier"]
+    if not domain.endswith(".Debug"):
+        raise SystemExit(f"refusing to edit preferences for {domain}: not a Debug build")
+    return domain
+
+
+class sandbox_preferences:
+    """Saves the Debug build's preferences on entry and restores them on exit.
+
+    The app keeps its list of app folders and scan exclusions in preferences,
+    and a fake home does not redirect those. Without this, a run reads
+    whatever an earlier run or a manual launch left behind.
+    """
+
+    def __enter__(self):
+        STATE.mkdir(parents=True, exist_ok=True)
+        self.backup = STATE / "debug-preferences-backup.plist"
+        sh(["defaults", "export", debug_domain(), str(self.backup)])
+        return self
+
+    def __exit__(self, *_):
+        sh(["defaults", "import", debug_domain(), str(self.backup)])
+        self.backup.unlink(missing_ok=True)
+
+
+def point_app_at(home):
+    """Make the Debug build scan only the sandbox's app folders, with no exclusions."""
+    domain = debug_domain()
+    # The app falls back to the real /Applications when fewer than two folders are set.
+    sh(["defaults", "write", domain, "settings.folders.apps", "-array",
+        str(home / "Applications"), str(home / "More Applications")])
+    for key in ("settings.folders.zombie", "settings.folders.appsExclusion"):
+        sh(["defaults", "write", domain, key, "-array"])
 
 
 def run_cli(home, args, timeout=120):
@@ -256,6 +301,7 @@ def run_cli(home, args, timeout=120):
         raise SystemExit(f"refusing to run {args!r}: {sorted(WRITE_FLAGS)} would move files")
     if not str(home).startswith(os.path.realpath(tempfile.gettempdir())):
         raise SystemExit(f"refusing to use {home} as a sandbox home: it is not under the temp directory")
+    point_app_at(home)
     env = dict(os.environ, CFFIXED_USER_HOME=str(home), LLVM_PROFILE_FILE=str(STATE / "e2e.profraw"))
     proc = subprocess.run([str(app_binary(DEBUG_APP)), *args], env=env, text=True, cwd=home,
                           capture_output=True, timeout=timeout)
@@ -406,7 +452,8 @@ def tier_e2e(build=True):
         home = make_home()
         started = time.time()
         try:
-            passed, detail = function(home)
+            with sandbox_preferences():
+                passed, detail = function(home)
         except subprocess.TimeoutExpired:
             passed, detail = False, "timed out"
         finally:
@@ -462,7 +509,26 @@ def finish(tiers, results):
     return 0 if ok else 1
 
 
+def exclusive_run():
+    """Hold a machine-wide lock for the rest of this process.
+
+    Every worktree builds the same Debug app with the same identity. Two test
+    hosts with one bundle identifier cannot both connect to their test runner,
+    and the end-to-end tier edits that build's one preferences domain, so runs
+    from different worktrees or sessions must take turns.
+    """
+    common = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir").strip())
+    handle = open(common / "axocleaner-verify.lock", "w")
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("another verify run is in progress (another worktree or session); waiting for it to finish...")
+        fcntl.flock(handle, fcntl.LOCK_EX)
+    return handle
+
+
 def cmd_run(tier):
+    lock = exclusive_run()  # held until the process exits
     if tier == "quick":
         return finish(["quick"], tier_quick())
     if tier == "e2e":
@@ -541,10 +607,12 @@ def cmd_sandbox(args, keep):
     if not DEBUG_APP.exists():
         print("no Debug build yet: run `python3 scripts/verify.py quick` first")
         return 1
+    lock = exclusive_run()  # held until the process exits
     home = make_home()
     try:
         expanded = [arg.replace("{home}", str(home)) for arg in args]
-        code, output = run_cli(home, expanded)
+        with sandbox_preferences():
+            code, output = run_cli(home, expanded)
         print(output, end="" if output.endswith("\n") else "\n")
         print(f"[sandbox home: {home}{'' if keep else ' (removed)'}; exit {code}]")
         return code
