@@ -18,7 +18,6 @@ class ReversePathsSearcher {
     private var fileSize: [URL: Int64] = [:]
     private var fileIcon: [URL: NSImage?] = [:]
     private let dispatchGroup = DispatchGroup()
-    private let sortedApps: [AppInfo]
     private let streamingMode: Bool
     private var shouldStop = false
 
@@ -27,30 +26,15 @@ class ReversePathsSearcher {
         fsm.fileFolderPathsZ.map { $0.pearFormat() }
     }()
 
-    private struct CachedAppIdentifiers {
-        let formattedBundleId: String
-        let formattedAppName: String
-        let formattedEntitlements: [String]
-    }
+    private let ownership: OrphanOwnership
 
-    private lazy var cachedAppIdentifiers: [CachedAppIdentifiers] = {
-        sortedApps.map { app in
-            CachedAppIdentifiers(
-                formattedBundleId: app.bundleIdentifier.pearFormat(),
-                formattedAppName: app.appName.pearFormat(),
-                formattedEntitlements: app.entitlements?.compactMap { entitlement in
-                    let formatted = entitlement.pearFormat()
-                    return formatted.isEmpty ? nil : formatted
-                } ?? []
-            )
-        }
-    }()
-
-    init(appState: AppState? = nil, locations: Locations, fsm: FolderSettingsManager, sortedApps: [AppInfo], streamingMode: Bool = true) {
+    /// - Parameter inventory: must be complete. Callers check
+    ///   `inventory.isComplete` and refuse to scan otherwise.
+    init(appState: AppState? = nil, locations: Locations, fsm: FolderSettingsManager, inventory: OrphanOwnerInventory, streamingMode: Bool = true) {
         self.appState = appState
         self.locations = locations
         self.fsm = fsm
-        self.sortedApps = sortedApps
+        self.ownership = OrphanOwnership(apps: inventory.apps, homebrewFormulae: inventory.homebrewFormulae)
         self.streamingMode = streamingMode
     }
 
@@ -239,40 +223,14 @@ class ReversePathsSearcher {
     }
 
     private func isRelatedToInstalledApp(scannedItemURL: URL) -> Bool {
-        let normalizedItemPath = scannedItemURL.path.pearFormat()
-
-        for (_, cached) in cachedAppIdentifiers.enumerated() {
-            // Only match if bundle ID or app name is at least 5 characters (avoids false positives from short words like "test", "alin", etc.)
-            if !cached.formattedBundleId.isEmpty && cached.formattedBundleId.count >= 5 && normalizedItemPath.contains(cached.formattedBundleId) {
-                return true
-            }
-            if !cached.formattedAppName.isEmpty && cached.formattedAppName.count >= 5 && normalizedItemPath.contains(cached.formattedAppName) {
-                return true
-            }
-
-            // Check entitlements-based matching (using pre-formatted entitlements)
-            for entitlementFormatted in cached.formattedEntitlements {
-                if !entitlementFormatted.isEmpty && entitlementFormatted.count >= 5 && normalizedItemPath.contains(entitlementFormatted) {
-                    return true
-                }
-            }
-
-            // Check if the path contains /Containers or /Group Containers
-            if scannedItemURL.path.contains("/Containers/") {
-                let containerName = scannedItemURL.containerNameByUUID().pearFormat()
-                if !cached.formattedBundleId.isEmpty && cached.formattedBundleId.count >= 5 && containerName.contains(cached.formattedBundleId) {
-                    return true
-                }
-            }
-        }
-        return false
+        ownership.isOwned(scannedItemURL)
     }
 
     private func isExcludedByConditions(normalizedItemPath: String) -> Bool {
 
         for condition in conditions {
             // Ensure the condition's bundle_id matches an installed app (condition.bundle_id is already formatted in Conditions.swift)
-            guard cachedAppIdentifiers.contains(where: { $0.formattedBundleId == condition.bundle_id || $0.formattedBundleId.contains(condition.bundle_id) }) else {
+            guard ownership.bundleIdentifiers.contains(where: { $0 == condition.bundle_id || $0.contains(condition.bundle_id) }) else {
                 continue
             }
 

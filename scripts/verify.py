@@ -421,6 +421,29 @@ def scenario_purge_build_folders(home):
     return ok, f"exit {code}, found {[(path, item.get('status')) for path, item in sorted(found.items())]}"
 
 
+def scenario_unreadable_app_refuses_orphan_scan(home):
+    # An app whose identity cannot be read might own anything, so the scan
+    # must refuse rather than report that app's data as orphaned.
+    contents = home / "Applications" / "Broken.app" / "Contents"
+    contents.mkdir(parents=True)
+    (contents / "Info.plist").write_text("this is not a property list\n")
+    code, output = run_cli(home, ["list-orphaned"])
+    offered = sorted(path for path in paths_in_home(output, home) if path.startswith("Library/"))
+    ok = code != 0 and "Broken.app" in output and not offered
+    return ok, f"exit {code}, names the app: {'Broken.app' in output}, offered {offered}"
+
+
+def scenario_app_without_identifier_does_not_block(home):
+    # A readable bundle with no identifier owns no identifier-named data,
+    # so it must not stop the scan.
+    contents = home / "Applications" / "No Identity.app" / "Contents"
+    contents.mkdir(parents=True)
+    (contents / "Info.plist").write_bytes(plistlib.dumps({"CFBundleName": "No Identity"}))
+    code, output = run_cli(home, ["list-orphaned"])
+    found = paths_in_home(output, home)
+    return code == 0 and f"{SUPPORT}/com.example.gone" in found, f"exit {code}, found {sorted(found)}"
+
+
 # name, feature, function. The verify skill's table lists these by feature.
 SCENARIOS = [
     ("cli-help", "CLI: help", scenario_help),
@@ -430,6 +453,8 @@ SCENARIOS = [
     ("cli-installed-app-data-not-orphaned", "CLI: list-orphaned", scenario_installed_app_data_not_orphaned),
     ("cli-installers-listed", "CLI: installers", scenario_installers_listed),
     ("cli-purge-build-folders", "CLI: purge", scenario_purge_build_folders),
+    ("cli-unreadable-app-refuses-orphan-scan", "CLI: list-orphaned", scenario_unreadable_app_refuses_orphan_scan),
+    ("cli-app-without-identifier-does-not-block", "CLI: list-orphaned", scenario_app_without_identifier_does_not_block),
 ]
 
 

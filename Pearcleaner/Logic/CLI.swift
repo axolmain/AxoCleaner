@@ -24,6 +24,19 @@ struct PearCLI: ParsableCommand {
         ]
     )
 
+    /// The owner list for an orphan scan. Exits with an error instead of
+    /// returning a list that might be missing an installed app: every file
+    /// of a missed app would be reported, and removed, as an orphan.
+    static func completeOwnerInventoryOrExit() -> OrphanOwnerInventory {
+        let inventory = OrphanOwnerInventoryLoader.load(appFolders: fsm.folderPaths)
+        guard inventory.isComplete else {
+            printOS("The orphan scan did not run.\n")
+            printOS(inventory.incompleteReason + "\n")
+            Foundation.exit(1)
+        }
+        return inventory
+    }
+
     // For dependency management
     static var locations: Locations!
     static var fsm: FolderSettingsManager!
@@ -92,17 +105,13 @@ struct PearCLI: ParsableCommand {
         )
 
         func run() throws {
-            // Get installed apps for filtering
-            DispatchQueue.global(qos: .userInitiated).async {
-                let _ = getSortedApps(paths: PearCLI.fsm.folderPaths, useStreaming: false)
-            }
 
 
             // Find orphaned files
             let foundPaths = ReversePathsSearcher(
                 locations: PearCLI.locations,
                 fsm: PearCLI.fsm,
-                sortedApps: AppState.shared.sortedApps
+                inventory: PearCLI.completeOwnerInventoryOrExit()
             )
                 .reversePathsSearchCLI()
 
@@ -224,16 +233,12 @@ struct PearCLI: ParsableCommand {
 
         func run() throws {
 
-            // Get installed apps for filtering
-            DispatchQueue.global(qos: .userInitiated).async {
-                let _ = getSortedApps(paths: PearCLI.fsm.folderPaths, useStreaming: false)
-            }
 
             // Find orphaned files
             let foundPaths = ReversePathsSearcher(
                 locations: PearCLI.locations,
                 fsm: PearCLI.fsm,
-                sortedApps: AppState.shared.sortedApps
+                inventory: PearCLI.completeOwnerInventoryOrExit()
             )
                 .reversePathsSearchCLI()
 

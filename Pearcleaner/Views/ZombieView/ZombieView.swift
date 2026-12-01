@@ -38,6 +38,8 @@ struct ZombieView: View {
     @State private var isRefreshing: Bool = false
     @State private var currentSearcher: ReversePathsSearcher?
     @State private var scanWasStopped = false
+    @State private var scanBlockedReason: String?
+    @State private var scanGeneration = 0
 
     // Categorized files grouped by category
     var categorizedZombieFiles: [GroupedFiles] {
@@ -119,6 +121,9 @@ struct ZombieView: View {
                                                   action: ("Clear Search", { searchZ = "" }))
                             } else if scanWasStopped {
                                 UtilityPageStatus(title: "Scan canceled", systemImage: "stop.circle", action: ("Scan Again", startSearch))
+                            } else if let scanBlockedReason {
+                                UtilityPageStatus(title: "Scan did not run", systemImage: "exclamationmark.triangle",
+                                                  detail: LocalizedStringKey(scanBlockedReason), action: ("Scan Again", startSearch))
                             } else {
                                 UtilityPageStatus(title: "No orphaned files found", systemImage: "doc.text.magnifyingglass")
                             }
@@ -394,20 +399,44 @@ struct ZombieView: View {
         GlobalConsoleManager.shared.appendOutput("Starting orphan file search...\n", source: CurrentPage.orphans.title)
         updateOnMain {
             scanWasStopped = false
+            scanBlockedReason = nil
             appState.zombieFile = .empty
             appState.showProgress = true
             selectedZombieItemsLocal.removeAll()
+            scanGeneration += 1
+            let generation = scanGeneration
+            let appFolders = fsm.folderPaths
 
-            let searcher = ReversePathsSearcher(appState: appState, locations: locations, fsm: fsm, sortedApps: appState.sortedApps, streamingMode: true)
-            currentSearcher = searcher
-
-            searcher.reversePathsSearch {
-                updateOnMain {
-                    guard self.currentSearcher === searcher else { return }
-                    self.lastRefreshDate = Date()
-                    self.currentSearcher = nil
-                    GlobalConsoleManager.shared.appendOutput("✓ Completed orphan file search\n", source: CurrentPage.orphans.title)
+            // The scan needs every installed app, fully loaded. The shared
+            // app list may still be streaming in, so build a fresh one here.
+            Task.detached(priority: .userInitiated) {
+                let inventory = OrphanOwnerInventoryLoader.load(appFolders: appFolders)
+                await MainActor.run {
+                    // A newer scan or a cancel has replaced this one.
+                    guard generation == scanGeneration else { return }
+                    guard inventory.isComplete else {
+                        appState.showProgress = false
+                        scanBlockedReason = inventory.incompleteReason
+                        GlobalConsoleManager.shared.appendOutput(
+                            "Orphan scan did not run. \(inventory.incompleteReason)\n", source: CurrentPage.orphans.title)
+                        return
+                    }
+                    runSearch(with: inventory)
                 }
+            }
+        }
+    }
+
+    private func runSearch(with inventory: OrphanOwnerInventory) {
+        let searcher = ReversePathsSearcher(appState: appState, locations: locations, fsm: fsm, inventory: inventory, streamingMode: true)
+        currentSearcher = searcher
+
+        searcher.reversePathsSearch {
+            updateOnMain {
+                guard self.currentSearcher === searcher else { return }
+                self.lastRefreshDate = Date()
+                self.currentSearcher = nil
+                GlobalConsoleManager.shared.appendOutput("✓ Completed orphan file search\n", source: CurrentPage.orphans.title)
             }
         }
     }
@@ -416,6 +445,7 @@ struct ZombieView: View {
         GlobalConsoleManager.shared.appendOutput("Stopping orphan search...\n", source: CurrentPage.orphans.title)
         currentSearcher?.stop()
         updateOnMain {
+            scanGeneration += 1
             scanWasStopped = true
             appState.showProgress = false
             currentSearcher = nil

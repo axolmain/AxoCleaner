@@ -39,7 +39,10 @@ What is covered today:
 | `list`: an app's own files, and nothing else | e2e `cli-list-app-files` |
 | `list-orphaned`: finds a real orphan | e2e `cli-orphan-listed` |
 | `list-orphaned`: never offers Apple-owned data | e2e `cli-apple-data-never-orphaned` |
-| `list-orphaned`: never offers an installed app's data | e2e `cli-installed-app-data-not-orphaned` (known gap) |
+| `list-orphaned`: never offers an installed app's data | e2e `cli-installed-app-data-not-orphaned` |
+| `list-orphaned`: refuses to run when an installed app cannot be read | e2e `cli-unreadable-app-refuses-orphan-scan` |
+| `list-orphaned`: an app with no bundle identifier does not block the scan | e2e `cli-app-without-identifier-does-not-block` |
+| Orphan scan owner list: unreadable folders, missing folders, Homebrew formulae, ownership matching | `OrphanOwnerInventoryTests` |
 | `installers`: lists installers, matches installed versions, ignores documents | e2e `cli-installers-listed` |
 | `purge`: offers a reinstallable `node_modules` (inside Documents), not a folder that only looks like build output | e2e `cli-purge-build-folders` |
 | Name matching, version ordering | `NamingPropertyTests` |

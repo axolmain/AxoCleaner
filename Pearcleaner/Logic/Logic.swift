@@ -131,8 +131,13 @@ func loadAppsAsync(folderPaths: [String], useStreaming: Bool = false) async {
 
 // Get all apps from /Applications and ~/Applications
 /// - Parameter useStreaming: If true, uses two-phase streaming (AppInfoMini → full AppInfo). If false, loads full AppInfo immediately.
+/// - Parameter failures: Receives every folder that could not be listed and every app bundle that could not be read (non-streaming only).
+/// - Parameter announceLoaded: Post "AllAppsFullyLoaded" when done. Pass false for loads that are not the app list itself.
 /// - Returns: Array of AppInfo. Empty if streaming (results delivered via AppState updates), populated if not streaming.
-func getSortedApps(paths: [String], useStreaming: Bool = false, loadID: UUID? = nil) -> [AppInfo] {
+func getSortedApps(
+    paths: [String], useStreaming: Bool = false, loadID: UUID? = nil,
+    failures: ScanFailureLog? = nil, announceLoaded: Bool = true
+) -> [AppInfo] {
     @AppStorage("settings.updater.loadOnStartup") var loadUpdatesOnStartup: Bool = true
 
     let fileManager = FileManager.default
@@ -184,6 +189,9 @@ func getSortedApps(paths: [String], useStreaming: Bool = false, loadID: UUID? = 
 
             } catch {
                 printOS("Error: \(error)")
+                if OrphanOwnerInventoryLoader.isFailedRead(ofFolder: directoryPath) {
+                    failures?.record(directoryPath)
+                }
             }
         }
 
@@ -324,13 +332,20 @@ func getSortedApps(paths: [String], useStreaming: Bool = false, loadID: UUID? = 
                             let appPath = appURL.path
 
                             // Load full AppInfo with all expensive properties
+                            var info: AppInfo?
                             if let appMetadata = metadataDictionary[appPath],
                                let mini = MetadataAppInfoFetcher.getAppInfoMini(fromMetadata: appMetadata, atPath: appURL) {
-                                return MetadataAppInfoFetcher.upgradeToFullAppInfo(mini: mini)
-                            } else {
-                                // Fallback to direct full version
-                                return AppInfoFetcher.getAppInfo(atPath: appURL)
+                                info = MetadataAppInfoFetcher.upgradeToFullAppInfo(mini: mini)
                             }
+                            // Spotlight can return an app with no bundle identifier.
+                            // Read the bundle from disk before settling for that.
+                            if info?.bundleIdentifier.isEmpty ?? true {
+                                info = AppInfoFetcher.getAppInfo(atPath: appURL) ?? info
+                            }
+                            if info?.bundleIdentifier.isEmpty ?? true, OrphanOwnerInventoryLoader.isUnreadableOwner(appURL) {
+                                failures?.record(appPath)
+                            }
+                            return info
                         }
                     }
 
@@ -345,9 +360,11 @@ func getSortedApps(paths: [String], useStreaming: Bool = false, loadID: UUID? = 
         group.wait()
 
         // Notify that all apps are fully loaded (if setting enabled)
-        Task { @MainActor in
-            if loadUpdatesOnStartup {
-                NotificationCenter.default.post(name: NSNotification.Name("AllAppsFullyLoaded"), object: nil)
+        if announceLoaded {
+            Task { @MainActor in
+                if loadUpdatesOnStartup {
+                    NotificationCenter.default.post(name: NSNotification.Name("AllAppsFullyLoaded"), object: nil)
+                }
             }
         }
 
@@ -425,31 +442,6 @@ func listAppSupportDirectories() -> [String] {
         printOS("Error listing AppSupport directories: \(error.localizedDescription)")
         return []
     }
-}
-
-// Load app paths on launch
-func reversePreloader(
-    allApps: [AppInfo], appState: AppState, locations: Locations, fsm: FolderSettingsManager,
-    completion: @escaping () -> Void = {}
-) {
-    @AppStorage("settings.interface.animationEnabled") var animationEnabled: Bool = true
-
-    updateOnMain {
-        appState.leftoverProgress.0 = String(localized: "Finding orphaned files, please wait...")
-    }
-    ReversePathsSearcher(appState: appState, locations: locations, fsm: fsm, sortedApps: allApps)
-        .reversePathsSearch {
-            updateOnMain {
-                //            printOS("Reverse search processed successfully")
-                appState.showProgress = false
-                withAnimation(Animation.easeInOut(duration: animationEnabled ? 0.35 : 0)) {
-                    appState.leftoverProgress.1 = 0.0
-                }
-                appState.leftoverProgress.0 = String(
-                    localized: "Reverse search completed successfully")
-            }
-            completion()
-        }
 }
 
 // Load item in Files view
