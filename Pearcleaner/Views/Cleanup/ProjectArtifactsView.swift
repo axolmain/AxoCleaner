@@ -121,6 +121,12 @@ struct ProjectArtifactsView: View {
             if result == nil { scan() }
         }
         .onReceive(NotificationCenter.default.publisher(for: Self.refreshNotification)) { _ in scan() }
+        .onReceive(DistributedNotificationCenter.default().publisher(for: ProjectPurgeSettings.changedNotification)) { _ in
+            // Changed from the command line: reload, then rescan if the folders didn't change
+            // (a folder change rescans through onChange below).
+            let stored = ProjectPurgeSettings.scanFolders
+            if stored != scanFolders { scanFolders = stored } else { scan() }
+        }
         .onChange(of: scanFolders) { folders in
             ProjectPurgeSettings.scanFolders = folders
             scan()
@@ -474,10 +480,11 @@ private struct ProjectScanSettingsView: View {
         panel.allowsMultipleSelection = true
         panel.prompt = "Add"
         guard panel.runModal() == .OK else { return }
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        for url in panel.urls {
-            let path = ProjectPaths.isWithin(url.path, home) ? "~" + url.path.dropFirst(home.count) : url.path
-            if !scanFolders.contains(path) { scanFolders.append(path) }
+        let result = ProjectScanFolderEditor.add(panel.urls.map(\.path), to: scanFolders)
+        scanFolders = result.folders
+        let refused = result.outcomes.filter(\.isFailure).map(\.message)
+        if !refused.isEmpty {
+            showCustomAlert(title: "Some Folders Weren't Added", message: refused.joined(separator: "\n"), style: .informational)
         }
     }
 }

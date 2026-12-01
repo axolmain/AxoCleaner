@@ -19,6 +19,7 @@ struct PearCLI: ParsableCommand {
             RemoveOrphaned.self,
             Installers.self,
             Purge.self,
+            SettingsCommand.self,
             Helper.self,
             AskPassword.self,
         ]
