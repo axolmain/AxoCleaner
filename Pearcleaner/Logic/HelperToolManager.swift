@@ -5,6 +5,7 @@
 //  Created by Alin Lupascu on 3/14/25.
 //
 
+import AppKit
 import ServiceManagement
 import AlinFoundation
 
@@ -80,7 +81,7 @@ class HelperToolManager: ObservableObject {
                 updateOnMain {
                     self.message = String(localized: "Registered but requires enabling in System Settings > Login Items.")
                 }
-                SMAppService.openSystemSettingsLoginItems()
+                HelperToolManager.openLoginItemsSettings()
             case .enabled:
                 // Verify the helper actually works (same desync check as .none action)
                 let pingResult = await ping(skipHelperCheck: true)
@@ -106,7 +107,7 @@ class HelperToolManager: ObservableObject {
                 do {
                     try service.register()
                     if service.status == .requiresApproval {
-                        SMAppService.openSystemSettingsLoginItems()
+                        HelperToolManager.openLoginItemsSettings()
                     }
                 } catch let nsError as NSError {
                     occurredError = nsError
@@ -114,7 +115,7 @@ class HelperToolManager: ObservableObject {
                         updateOnMain {
                             self.message = String(localized: "Permission required. Enable in System Settings > Login Items.")
                         }
-                        SMAppService.openSystemSettingsLoginItems()
+                        HelperToolManager.openLoginItemsSettings()
                     } else {
                         updateOnMain {
                             self.message = String(localized: "Installation failed: \(nsError.localizedDescription)")
@@ -153,7 +154,7 @@ class HelperToolManager: ObservableObject {
             do {
                 try service.register()
                 if service.status == .requiresApproval {
-                    SMAppService.openSystemSettingsLoginItems()
+                    HelperToolManager.openLoginItemsSettings()
                 }
             } catch let nsError as NSError {
                 occurredError = nsError
@@ -176,7 +177,21 @@ class HelperToolManager: ObservableObject {
 
     // Function to open Settings > Login Items
     func openSMSettings() {
-        SMAppService.openSystemSettingsLoginItems()
+        HelperToolManager.openLoginItemsSettings()
+    }
+
+    static let loginItemsSettingsURL = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!
+
+    /// Opens System Settings on the Login Items page, where the helper is
+    /// approved. The page is opened by its address on the main thread;
+    /// ServiceManagement's own call did nothing when made from the
+    /// background task that installs the helper.
+    static func openLoginItemsSettings() {
+        DispatchQueue.main.async {
+            if !NSWorkspace.shared.open(loginItemsSettingsURL) {
+                SMAppService.openSystemSettingsLoginItems()
+            }
+        }
     }
 
     // Function to run privileged commands
